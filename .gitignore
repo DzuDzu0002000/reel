@@ -1,0 +1,11 @@
+# Thư viện cài bằng npm
+node_modules/
+
+# Dữ liệu cá nhân: API key (db.json), ảnh, video, báo cáo hoa hồng
+data/
+
+# Rác hệ thống
+.DS_Store
+Thumbs.db
+*.log
+.env
