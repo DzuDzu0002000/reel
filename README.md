@@ -47,13 +47,19 @@ Có hai cách. Dùng cách nào cũng được, đổi qua lại bất cứ lúc
 Mục **🧩 Sơ đồ** cho phép nối các bước bằng dây, giống các tool "workflow" AI:
 - **Ảnh**: chọn ảnh nhân vật / sản phẩm / ảnh đã tạo, hoặc tải lên.
 - **Prompt**: đoạn chữ mô tả, nối vào node tạo ảnh hoặc tạo video.
-- **Tạo ảnh AI** (Nano Banana): nhận prompt và ảnh tham chiếu.
-- **Tạo video AI** (Veo): chế độ *Thành phần (REF)* — đưa tối đa 3 ảnh (nhân vật, sản phẩm) để AI tự dựng cảnh; hoặc *Keyframe (I2V)* — ảnh làm khung đầu (và khung cuối nếu nối). Cổng ra **KHUNG CUỐI** nối sang node video sau để các clip liền mạch.
+- **Tạo ảnh AI** (Nano Banana): nhận prompt và ảnh tham chiếu. Tạo 1–4 ảnh mỗi lần (bấm ảnh nhỏ để chọn ảnh làm đầu ra), hoặc kiểu **Storyboard 3×3**: một ảnh lưới 9 khung liên tiếp, nối vào REF ẢNH của node video để Veo dựng theo đúng trình tự.
+- **Tạo video AI** (Veo): chế độ *Tham chiếu* — đưa tối đa 3 ảnh (nhân vật, sản phẩm, storyboard) để AI tự dựng cảnh; hoặc *Khung hình* — ảnh làm khung đầu (và khung cuối nếu nối). Cổng ra **KHUNG CUỐI** nối sang node video sau để các clip liền mạch.
 - **Gửi vào bài**: đưa clip/ảnh vào một bài đăng để ghép video 9:16.
-- **Cảnh mẫu**: chọn video mẫu và cảnh. Cổng ra: ảnh cảnh (nối vào cổng **BỐ CỤC** của node Tạo ảnh để chỉ lấy dáng và góc máy), prompt bố cục và prompt chuyển động (sửa được ngay trong node).
+- **Cảnh mẫu**: chọn video mẫu và cảnh. Cổng ra: ảnh cảnh (nối vào cổng **BỐ CỤC** của node Tạo ảnh để chỉ lấy dáng và góc máy), prompt bố cục và prompt chuyển động.
 - Nút **🎞️ Dựng từ video mẫu** (hoặc **🧩 Dựng sơ đồ** ở trang Video mẫu): chọn mẫu, cảnh, người dẫn, sản phẩm → tool tự tạo cho mỗi cảnh: Cảnh mẫu → Tạo ảnh (bố cục mẫu + người dẫn + sản phẩm) → Tạo video (ảnh đó làm khung đầu, chuyển động theo mẫu, độ dài 4/6/8 giây theo cảnh).
 
-Kéo tiêu đề để di chuyển node, kéo từ chấm bên phải sang chấm bên trái để nối, bấm đúp vào dây để xóa, lăn chuột để phóng to. **▶ Chạy** chạy mọi node chưa có kết quả theo thứ tự trái → phải; nút ▶ trên mỗi node chạy riêng node đó (tự chạy node phía trước nếu cần). Sơ đồ tự lưu.
+Giao diện:
+- **Bấm vào node** để mở bảng **Cài đặt node** bên trái: tên hiển thị, mẫu AI (model riêng cho node), độ phân giải 720p/1080p, tỉ lệ, chế độ video, thời lượng, câu lệnh, Node ID.
+- Nút **Chạy ▾** trên node: chạy node này, chạy từ node này trở về sau, xóa kết quả.
+- Thanh trên: **📚 Mẫu sơ đồ** (1 ảnh → 3 video, Storyboard → Video, Mặc thử → Video, Review 4 góc, theo video mẫu), **LOGS** (nhật ký chạy), **PREFIX** (tên file khi tải/xuất: PREFIX_001…), **THREADS** (số node chạy cùng lúc, node sau vẫn đợi node trước), **START** (chạy mọi node chưa có kết quả) và **STOP**.
+- Thanh dọc bên trái: ＋ thêm node, ↖ chọn / ✋ kéo khung, nhập / xuất sơ đồ (.json), ↺ xóa kết quả, ⓘ hướng dẫn. Góc dưới trái: phóng to / thu nhỏ / vừa khung.
+- Góc dưới phải: **📦 Kết quả** — mọi ảnh/video của sơ đồ, tải từng file hoặc **Xuất tất cả ra thư mục** (`data/exports/…`).
+- Phím tắt: kéo nền để quét chọn nhiều node, Shift + bấm để chọn thêm, Ctrl+A, Ctrl+D (nhân bản), Delete, Esc; giữ Space + kéo để kéo khung; lăn chuột để phóng to. Sơ đồ tự lưu.
 
 > Node video cần **Vertex AI**: thư viện Google hiện chỉ cho tạo video Veo qua Vertex, không qua API key AI Studio.
 

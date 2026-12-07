@@ -311,6 +311,10 @@ app.put('/api/flows/:id', h((req, res) => {
   if (Array.isArray(req.body.nodes)) f.nodes = req.body.nodes;
   if (Array.isArray(req.body.edges)) f.edges = req.body.edges;
   if (req.body.view) f.view = req.body.view;
+  if (req.body.opts && typeof req.body.opts === 'object') {
+    const o = req.body.opts;
+    f.opts = { threads: Math.min(4, Math.max(1, Number(o.threads) || 1)), prefix: String(o.prefix || '').replace(/[^\w-]/g, '').slice(0, 20) };
+  }
   f.updatedAt = now();
   save(); res.json(flowSummary(f));
 }));
@@ -336,12 +340,22 @@ app.post('/api/flow-run', h(async (req, res) => {
     const refs = (inputs.images || []).slice(0, 4).map((m) => mediaFile(m));
     const layout = (inputs.layout || []).slice(0, 1).map((m) => mediaFile(m, 'ảnh bố cục'));
     if (!promptText && !refs.length) throw fail('Node "Tạo ảnh" cần prompt hoặc ảnh tham chiếu.');
-    const img = await ai.generateImage({ prompt: promptText || 'Recreate this image as a clean, high quality photo.', refImages: refs, layoutImages: layout, aspectRatio: params.aspectRatio || '9:16', mode: 'free' });
-    const file = path.join(MEDIA_DIR, 'flow-' + id() + (img.mimeType.includes('jpeg') ? '.jpg' : '.png'));
-    fs.writeFileSync(file, img.buffer);
-    const m = addMedia({ kind: 'image', source: 'ai', flow: true, prompt: promptText, file: rel(file) });
-    save();
-    return res.json({ media: mediaUrl(m) });
+    const count = Math.min(4, Math.max(1, Number(params.count) || 1));
+    let prompt = promptText || 'Recreate this image as a clean, high quality photo.';
+    if (params.style === 'storyboard') {
+      prompt = 'Create ONE image that is a 3x3 storyboard grid (9 equal panels, thin white gutters) showing 9 consecutive moments of the same short video, in chronological order from top-left to bottom-right. '
+        + 'Every panel must show the exact same person and the exact same product from the reference images, same outfit and same location, with natural changes of camera angle and action between panels. No captions, numbers or text in any panel. '
+        + 'Story: ' + prompt;
+    }
+    const medias = [];
+    for (let i = 0; i < count; i++) {
+      const img = await ai.generateImage({ prompt, refImages: refs, layoutImages: layout, aspectRatio: params.aspectRatio || '9:16', mode: 'free', model: params.model || undefined });
+      const file = path.join(MEDIA_DIR, 'flow-' + id() + (img.mimeType.includes('jpeg') ? '.jpg' : '.png'));
+      fs.writeFileSync(file, img.buffer);
+      medias.push(mediaUrl(addMedia({ kind: 'image', source: 'ai', flow: true, prompt: promptText, file: rel(file) })));
+      save();
+    }
+    return res.json({ media: medias[0], medias });
   }
   if (type === 'genVideo') {
     if (!promptText) throw fail('Node "Tạo video" cần prompt: gõ vào ô prompt hoặc nối một node Prompt vào.');
@@ -351,7 +365,7 @@ app.post('/api/flow-run', h(async (req, res) => {
     const seconds = [4, 6, 8].includes(Number(params.seconds)) ? Number(params.seconds) : 8;
     const out = path.join(MEDIA_DIR, `flow-veo-${id()}.mp4`);
     await ai.generateVideoClip({
-      prompt: promptText, seconds, aspectRatio: params.aspectRatio || '9:16', model: params.model || undefined, outFile: out,
+      prompt: promptText, seconds, aspectRatio: params.aspectRatio || '9:16', model: params.model || undefined, resolution: params.resolution || undefined, outFile: out,
       ...(params.mode === 'keyframe' ? { imageFile: key, lastFrameFile: inputs.lastFrame ? mediaFile(inputs.lastFrame) : undefined } : { refFiles: refs.slice(0, 3) }),
     });
     const clip = addMedia({ kind: 'clip', source: 'veo', flow: true, prompt: promptText, file: rel(out) });
@@ -367,6 +381,19 @@ app.post('/api/flow-run', h(async (req, res) => {
     return res.json({ media: mediaUrl(clip), lastFrame: mediaUrl(last) });
   }
   throw fail('Loại node không chạy được: ' + type);
+}));
+
+// Xuất kết quả của sơ đồ ra một thư mục, đặt tên theo PREFIX_001, PREFIX_002...
+app.post('/api/flows/:id/export-assets', h(async (req, res) => {
+  const f = findOr404(db().flows, req.params.id, 'sơ đồ');
+  const prefix = String(req.body.prefix || f.opts?.prefix || 'KQ').replace(/[^\w-]/g, '').slice(0, 20) || 'KQ';
+  const items = (req.body.items || []).map((mid) => db().media.find((m) => m.id === mid)).filter((m) => m && fs.existsSync(abs(m.file)));
+  if (!items.length) throw fail('Sơ đồ chưa có kết quả nào để xuất.');
+  const dir = path.join(DATA_DIR, 'exports', `${prefix}_${slug(f.name) || 'so-do'}_${new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '')}`);
+  fs.mkdirSync(dir, { recursive: true });
+  items.forEach((m, i) => fs.copyFileSync(abs(m.file), path.join(dir, `${prefix}_${String(i + 1).padStart(3, '0')}${path.extname(m.file)}`)));
+  if (process.platform === 'win32') spawn('explorer.exe', [dir], { detached: true }).unref();
+  res.json({ dir, count: items.length });
 }));
 
 // ---------- Ảnh / media ----------
