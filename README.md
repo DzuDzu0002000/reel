@@ -29,7 +29,14 @@ Có hai cách. Dùng cách nào cũng được, đổi qua lại bất cứ lúc
 > Tên model Google đổi theo thời gian. Bấm **Kiểm tra kết nối** để xem danh sách model hiện có, rồi chọn lại ở mục Model.
 > Tài khoản mới không dùng được `gemini-2.5-flash` nữa; viết kịch bản dùng `gemini-3.5-flash-lite`. Tạo ảnh và Veo không có hạn mức miễn phí (báo lỗi "hạn mức = 0"): cần bật Billing cho API key, hoặc dùng Vertex AI.
 
-## 3. Quy trình một bài
+## 3. Làm video bằng Google Flow (không tốn tiền API)
+Mục **🎥 Làm video Flow**: dùng khi không muốn trả tiền API tạo ảnh/video. Tool không gọi AI ở các bước này.
+1. **Tạo dự án**: chọn một video mẫu đã có, hoặc tải video mới lên. Tool **tách cảnh ngay trên máy** bằng ffmpeg (tìm chỗ chuyển cảnh, gộp cảnh quá ngắn, chia cảnh dài hơn 8 giây). Chọn *Ít cảnh / Vừa / Nhiều cảnh*; có thể chia đôi, gộp, bỏ qua từng cảnh.
+2. **Nhân vật & sản phẩm**: chọn nhân vật (chỉ cần tải ảnh lên ở mục Nhân vật) và sản phẩm. Chọn trang phục như video mẫu / như ảnh nhân vật / là sản phẩm. Mỗi cảnh có **prompt tiếng Anh** viết sẵn cho Flow (thay người trong video bằng nhân vật của bạn, giữ động tác và góc máy), sửa tay được; ô "Động tác" để mô tả riêng từng cảnh.
+3. **📦 Xuất gói cho Flow**: chép vào một thư mục `canh-01.mp4…`, ảnh nhân vật, ảnh sản phẩm và `prompts.txt`. Trên Google Flow: đính kèm clip cảnh + ảnh, dán prompt, tạo, tải clip về.
+4. **Ghép video**: tải các clip từ Flow lên từng cảnh, hoặc tải nhiều clip một lúc (xếp theo tên file canh-01, canh-02…). Bấm **🎬 Ghép video**: mỗi clip được cắt cho bằng độ dài cảnh mẫu (giữ nhịp video mẫu), thêm nhạc nền nếu muốn, xuất mp4 9:16 trong `data/kits/…`.
+
+## 4. Quy trình một bài (dùng API)
 1. **Sản phẩm**: thêm tên, giá, % hoa hồng, đặc điểm, link affiliate, và **ảnh gốc rõ nét**.
    - *(Tùy chọn)* **Nhân vật**: tạo người dẫn cố định (ảnh của bạn, hoặc người mẫu ảo tạo từ mô tả). Bấm "Tạo bộ ảnh nhiều góc" để có bảng nhân vật, cận mặt, toàn thân. Chọn ★ tối đa 3 ảnh làm tham chiếu.
    - *(Tùy chọn)* **Video mẫu**: tải video Reels/TikTok bạn muốn học theo (mp4). Gemini xem và rút ra công thức: số cảnh, góc máy, hành động, nhịp, kiểu mở đầu, chữ trên màn hình. Sửa lại cho đúng ý rồi bấm **Tạo bài theo mẫu này**. Tool chỉ học cách quay và dựng; lời đọc, chữ và hình đều làm mới với sản phẩm, người dẫn của bạn. Ảnh khung dùng ảnh cảnh mẫu làm tham chiếu bố cục, clip Veo dài 4/6/8 giây theo độ dài cảnh mẫu.
@@ -63,12 +70,12 @@ Giao diện:
 
 > Node video cần **Vertex AI**: thư viện Google hiện chỉ cho tạo video Veo qua Vertex, không qua API key AI Studio.
 
-## 4. Theo dõi hoa hồng
+## 5. Theo dõi hoa hồng
 - Khi tạo link trong Shopee Affiliate (Link tùy chỉnh), điền **Sub_id = mã bài** (ví dụ `P0001`).
 - Định kỳ xuất báo cáo hoa hồng dạng **CSV** → mục **Báo cáo hoa hồng** → kiểm tra cột → Nhập. Đơn trùng tự bỏ qua, đơn hủy không tính.
 - **Dashboard** hiện hoa hồng theo ngày, bài ra tiền nhất, ngành hàng tốt nhất, lịch đăng, và chi phí AI so với credit.
 
-## 5. Lưu ý
+## 6. Lưu ý
 - Chi phí trên dashboard là **ước tính** theo bảng giá trong Cài đặt. Số thật xem ở Google Cloud Billing.
 - Không dùng người mẫu AI giả làm khách đã dùng sản phẩm, không hứa hẹn công dụng. Kịch bản AI đã được dặn tránh, nhưng bạn vẫn nên đọc lại trước khi đăng.
 - API key lưu trong `data/db.json` trên máy bạn. Đừng gửi file này cho người khác.

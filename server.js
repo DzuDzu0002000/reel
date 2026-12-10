@@ -3,9 +3,9 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import express from 'express';
 import multer from 'multer';
-import { getDb, save, id, now, nextPostCode, publicSettings, ROOT, DATA_DIR, MEDIA_DIR, POSTS_DIR, MUSIC_DIR, TEMPLATES_DIR } from './lib/store.js';
+import { getDb, save, id, now, nextPostCode, publicSettings, ROOT, DATA_DIR, MEDIA_DIR, POSTS_DIR, MUSIC_DIR, TEMPLATES_DIR, KITS_DIR } from './lib/store.js';
 import * as ai from './lib/ai.js';
-import { assemble, probe, compressForAnalysis, extractFrame } from './lib/video.js';
+import { assemble, probe, compressForAnalysis, extractFrame, detectCuts, buildSegments, cutClip } from './lib/video.js';
 import { parseCsv, guessColumns, mapRows } from './lib/report.js';
 
 const PORT = Number(process.env.PORT) || 5173;
@@ -606,6 +606,286 @@ app.post('/api/posts/:id/open-folder', h((req, res) => {
   res.json({ dir });
 }));
 app.get('/api/posts/:id/comment', h((req, res) => res.json({ text: fullComment(findOr404(db().posts, req.params.id, 'bài')) })));
+
+// ---------- Làm video bằng Google Flow (không gọi API AI) ----------
+// Tách video mẫu thành cảnh ngay trên máy → viết prompt cho từng cảnh → người dùng làm clip trên Flow
+// → tải clip về → tool ghép lại thành video cuối.
+const kitDir = (k, ...sub) => path.join(KITS_DIR, k.id, ...sub);
+const findKit = (kid) => findOr404(db().kits, kid, 'dự án');
+const fileUrl = (r) => (r ? '/files/' + r : null);
+const nn = (i) => String(i + 1).padStart(2, '0');
+const OUTFIT_MODES = ['video', 'photo', 'product'];
+const kitVideoUpload = multer({
+  storage: multer.diskStorage({ destination: KITS_DIR, filename: (_r, f, cb) => cb(null, 'up-' + id() + path.extname(f.originalname).toLowerCase()) }),
+  limits: { fileSize: 1024 * 1024 * 1024 },
+  fileFilter: (_r, f, cb) => cb(null, /^video\//.test(f.mimetype) || /\.(mp4|mov|webm|mkv|m4v)$/i.test(f.originalname)),
+});
+
+function kitAssets(k) {
+  const d = db();
+  const c = k.characterId ? d.characters.find((x) => x.id === k.characterId) : null;
+  const charFile = characterRefs(c)[0] || '';
+  const p = k.productId ? d.products.find((x) => x.id === k.productId) : null;
+  const pm = p ? d.media.find((m) => m.id === p.imageIds?.[0]) : null;
+  return { character: c, charFile, product: p, productFile: pm ? abs(pm.file) : '' };
+}
+
+// Prompt tiếng Anh cho Flow (Veo làm theo tiếng Anh chính xác hơn)
+function defaultKitPrompt(k, sc, i) {
+  const { character, product, charFile, productFile } = kitAssets(k);
+  const charName = 'nhan-vat' + (path.extname(charFile) || '.jpg'), prodName = 'san-pham' + (path.extname(productFile) || '.jpg');
+  const dur = Math.max(1, Math.round(sc.end - sc.start));
+  const L = [];
+  L.push(`Recreate the attached reference VIDEO (canh-${nn(i)}.mp4) as a new ${dur}-second vertical 9:16 video.`);
+  L.push('Use the video only as a reference for the motion, poses, camera angle, camera movement, framing and timing.');
+  if (character) L.push(`Replace the person in the video with the person from the attached PHOTO (${charName}): keep their exact face, hairstyle, hair color, skin tone and body proportions. The face must match the photo exactly.`);
+  else L.push('Replace the person in the video with a different person.');
+  if (k.outfitMode === 'photo' && character) L.push('They wear exactly the same outfit as in the PHOTO.');
+  else if (k.outfitMode === 'product' && product) L.push(`They wear / use the product from the attached PRODUCT image (${prodName}) exactly as it looks: same color, shape, pattern and logo.`);
+  else L.push('They wear the same outfit as in the reference video.');
+  if (product && k.outfitMode !== 'product') L.push(`The product from the attached PRODUCT image (${prodName}) must appear exactly as it looks: same color, shape and logo.`);
+  if (k.outfitNote?.trim()) L.push('Outfit / product details: ' + k.outfitNote.trim().replace(/\.?$/, '.'));
+  L.push(sc.action?.trim() ? 'Action in this shot: ' + sc.action.trim().replace(/\.?$/, '.') : 'Perform the same movements in the same order as in the reference video.');
+  L.push(k.setting?.trim() ? 'Location / background: ' + k.setting.trim().replace(/\.?$/, '.') : 'Same type of location, background and lighting as in the reference video.');
+  if (k.extra?.trim()) L.push(k.extra.trim().replace(/\.?$/, '.'));
+  L.push('Realistic, smooth natural motion. Remove all on-screen text, captions, stickers and icons from the original video. No text, no watermark.');
+  return L.join(' ');
+}
+
+function kitView(k) {
+  const a = kitAssets(k);
+  return {
+    ...k,
+    srcUrl: fileUrl(k.src),
+    finalUrl: fileUrl(k.finalVideo),
+    characterName: a.character?.name || '',
+    characterImg: a.charFile ? '/files/' + rel(a.charFile) : null,
+    productName: a.product?.name || '',
+    productImg: a.productFile ? '/files/' + rel(a.productFile) : null,
+    templateName: db().templates.find((t) => t.id === k.templateId)?.name || '',
+    scenes: k.scenes.map((sc, i) => ({
+      ...sc, no: nn(i), clipUrl: fileUrl(sc.clip), frameUrl: fileUrl(sc.frame), resultUrl: fileUrl(sc.result),
+      autoPrompt: defaultKitPrompt(k, sc, i), finalPrompt: sc.prompt?.trim() || defaultKitPrompt(k, sc, i),
+    })),
+  };
+}
+const kitSummary = (k) => ({
+  id: k.id, name: k.name, coverUrl: fileUrl(k.scenes[0]?.frame), sceneCount: k.scenes.length,
+  doneCount: k.scenes.filter((s) => s.result && !s.skip).length, activeCount: k.scenes.filter((s) => !s.skip).length,
+  finalUrl: fileUrl(k.finalVideo), updatedAt: k.updatedAt,
+});
+
+// Gợi ý động tác cho cảnh từ phân tích AI cũ của video mẫu (nếu đã có, không gọi thêm)
+function recipeAction(k, sc) {
+  const t = db().templates.find((x) => x.id === k.templateId);
+  let best = null, bestOv = 0;
+  for (const r of t?.recipe?.scenes || []) {
+    const ov = Math.min(sc.end, r.end) - Math.max(sc.start, r.start);
+    if (ov > bestOv) { bestOv = ov; best = r; }
+  }
+  return (best?.motionPrompt || '').replace(/^\s*(a\s+)?vertical\s+9:16\s+(video|shot|clip)\s+of\s+/i, '').replace(/^./, (c) => c.toUpperCase());
+}
+
+async function cutKitScene(k, sc, i) {
+  fs.mkdirSync(kitDir(k, 'scenes'), { recursive: true });
+  const tag = `canh-${nn(i)}-${id()}`;
+  const clip = await cutClip(abs(k.src), sc.start, sc.end, kitDir(k, 'scenes', tag + '.mp4'));
+  sc.clip = rel(clip);
+  try { sc.frame = rel(await extractFrame(clip, Math.min(0.3, (sc.end - sc.start) / 2), kitDir(k, 'scenes', tag + '.jpg'))); } catch { sc.frame = ''; }
+}
+const rmRel = (r) => { if (r) try { fs.unlinkSync(abs(r)); } catch { /* đã xóa */ } };
+
+async function splitKit(k, { threshold = 0.3, maxLen = 8, minLen = 2.5 } = {}) {
+  const cuts = await detectCuts(abs(k.src), threshold);
+  const segs = buildSegments(cuts, k.duration, { minLen, maxLen });
+  for (const sc of k.scenes) { rmRel(sc.clip); rmRel(sc.frame); }
+  k.scenes = [];
+  for (const [i, s] of segs.entries()) {
+    const sc = { id: id(), start: s.start, end: s.end, action: '', prompt: '', result: '', resultName: '', skip: false };
+    sc.action = recipeAction(k, sc);
+    await cutKitScene(k, sc, i);
+    k.scenes.push(sc);
+  }
+  Object.assign(k, { threshold, maxLen, minLen, finalVideo: '' });
+}
+
+app.get('/api/kits', (_req, res) => res.json(db().kits.slice().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')).map(kitSummary)));
+app.get('/api/kits/:id', h((req, res) => res.json(kitView(findKit(req.params.id)))));
+
+// Tạo dự án: từ một video mẫu đã có, hoặc tải video mới lên. Tách cảnh luôn.
+app.post('/api/kits', kitVideoUpload.single('video'), h(async (req, res) => {
+  const k = { id: id(), name: '', templateId: '', src: '', duration: 0, scenes: [], characterId: '', productId: '', outfitMode: 'video', outfitNote: '', setting: '', extra: '', finalVideo: '', createdAt: now(), updatedAt: now() };
+  fs.mkdirSync(kitDir(k), { recursive: true });
+  try {
+    if (req.file) {
+      const dst = kitDir(k, 'source' + (path.extname(req.file.originalname).toLowerCase() || '.mp4'));
+      fs.renameSync(req.file.path, dst);
+      k.src = rel(dst);
+      k.name = path.parse(req.file.originalname).name;
+    } else {
+      const t = findTemplate(req.body.templateId);
+      if (!t) throw fail('Chọn một video mẫu hoặc tải video lên.');
+      k.templateId = t.id; k.src = t.file; k.name = t.name;
+    }
+    if ((req.body.name || '').trim()) k.name = req.body.name.trim();
+    k.duration = (await probe(abs(k.src))).duration;
+    if (!k.duration) throw fail('Không đọc được video này. Thử file mp4 khác.');
+    await splitKit(k, { threshold: Number(req.body.threshold) || 0.3, minLen: Number(req.body.minLen) || 2.5, maxLen: Number(req.body.maxLen) || 8 });
+  } catch (e) {
+    fs.rmSync(kitDir(k), { recursive: true, force: true });
+    if (req.file) try { fs.unlinkSync(req.file.path); } catch { /* đã chuyển */ }
+    throw e;
+  }
+  db().kits.push(k); save();
+  res.json(kitView(k));
+}));
+
+// Tách lại với độ nhạy khác (xóa các cảnh và clip kết quả hiện có)
+app.post('/api/kits/:id/split', h(async (req, res) => {
+  const k = findKit(req.params.id);
+  for (const sc of k.scenes) rmRel(sc.result);
+  await splitKit(k, { threshold: Math.min(0.8, Math.max(0.05, Number(req.body.threshold) || 0.3)), minLen: Math.min(6, Math.max(0.5, Number(req.body.minLen) || 2.5)), maxLen: Math.min(8, Math.max(2, Number(req.body.maxLen) || 8)) });
+  k.updatedAt = now(); save();
+  res.json(kitView(k));
+}));
+
+app.put('/api/kits/:id', h((req, res) => {
+  const k = findKit(req.params.id);
+  const b = req.body;
+  if ('name' in b) k.name = String(b.name || '').trim() || k.name;
+  if ('characterId' in b) k.characterId = findCharacter(b.characterId)?.id || '';
+  if ('productId' in b) k.productId = b.productId ? findOr404(db().products, b.productId, 'sản phẩm').id : '';
+  if ('outfitMode' in b && OUTFIT_MODES.includes(b.outfitMode)) k.outfitMode = b.outfitMode;
+  for (const f of ['outfitNote', 'setting', 'extra']) if (f in b) k[f] = String(b[f] || '');
+  if (Array.isArray(b.scenes)) {
+    for (const u of b.scenes) {
+      const sc = k.scenes.find((x) => x.id === u.id);
+      if (!sc) continue;
+      if ('action' in u) sc.action = String(u.action || '');
+      if ('prompt' in u) sc.prompt = String(u.prompt || '');
+      if ('skip' in u) sc.skip = !!u.skip;
+    }
+  }
+  k.updatedAt = now(); save();
+  res.json(kitView(k));
+}));
+
+// Gộp cảnh i với cảnh ngay sau
+app.post('/api/kits/:id/merge/:i', h(async (req, res) => {
+  const k = findKit(req.params.id);
+  const i = Number(req.params.i), a = k.scenes[i], b = k.scenes[i + 1];
+  if (!a || !b) throw fail('Không có cảnh phía sau để gộp.');
+  for (const r of [a.clip, a.frame, b.clip, b.frame, b.result]) rmRel(r);
+  a.end = b.end;
+  if (b.action && b.action !== a.action) a.action = [a.action, b.action].filter(Boolean).join(' Then ');
+  k.scenes.splice(i + 1, 1);
+  await cutKitScene(k, a, i);
+  k.updatedAt = now(); save();
+  res.json(kitView(k));
+}));
+// Chia đôi cảnh i
+app.post('/api/kits/:id/split-scene/:i', h(async (req, res) => {
+  const k = findKit(req.params.id);
+  const i = Number(req.params.i), a = k.scenes[i];
+  if (!a) throw fail('Không có cảnh này.');
+  if (a.end - a.start < 1) throw fail('Cảnh quá ngắn để chia đôi.');
+  const mid = +((a.start + a.end) / 2).toFixed(2);
+  const b = { id: id(), start: mid, end: a.end, action: a.action, prompt: '', result: '', resultName: '', skip: a.skip };
+  for (const r of [a.clip, a.frame, a.result]) rmRel(r);
+  Object.assign(a, { end: mid, result: '', resultName: '' });
+  k.scenes.splice(i + 1, 0, b);
+  await cutKitScene(k, a, i);
+  await cutKitScene(k, b, i + 1);
+  k.updatedAt = now(); save();
+  res.json(kitView(k));
+}));
+
+// Gói cho Flow: clip mẫu từng cảnh, ảnh nhân vật, ảnh sản phẩm, prompts.txt
+app.post('/api/kits/:id/export', h((req, res) => {
+  const k = findKit(req.params.id);
+  const v = kitView(k);
+  const dir = kitDir(k, 'goi-flow');
+  fs.rmSync(dir, { recursive: true, force: true });
+  fs.mkdirSync(dir, { recursive: true });
+  const a = kitAssets(k);
+  if (a.charFile) fs.copyFileSync(a.charFile, path.join(dir, 'nhan-vat' + path.extname(a.charFile)));
+  if (a.productFile) fs.copyFileSync(a.productFile, path.join(dir, 'san-pham' + path.extname(a.productFile)));
+  const files = [a.charFile && 'nhan-vat' + path.extname(a.charFile), a.productFile && 'san-pham' + path.extname(a.productFile)].filter(Boolean);
+  let txt = `GÓI LÀM VIDEO TRÊN GOOGLE FLOW - ${k.name}\n`
+    + `Cách dùng cho từng cảnh:\n  1. Mở Google Flow, tạo video mới, tỉ lệ 9:16.\n  2. Đính kèm: canh-XX.mp4${files.length ? ' + ' + files.join(' + ') : ''}.\n  3. Dán prompt của cảnh đó, bấm tạo.\n  4. Tải clip về, đặt tên theo số cảnh (VD: canh-01.mp4) rồi tải lên tool ở bước "Ghép video".\n\n`;
+  v.scenes.forEach((sc, i) => {
+    if (sc.skip) return;
+    fs.copyFileSync(abs(sc.clip), path.join(dir, `canh-${nn(i)}.mp4`));
+    if (sc.frame) fs.copyFileSync(abs(sc.frame), path.join(dir, `canh-${nn(i)}.jpg`));
+    txt += `===== CẢNH ${nn(i)} (${sc.start.toFixed(1)}s → ${sc.end.toFixed(1)}s, ${(sc.end - sc.start).toFixed(1)} giây) =====\nĐính kèm: canh-${nn(i)}.mp4${files.length ? ', ' + files.join(', ') : ''}\nPrompt:\n${sc.finalPrompt}\n\n`;
+  });
+  fs.writeFileSync(path.join(dir, 'prompts.txt'), txt);
+  if (process.platform === 'win32') spawn('explorer.exe', [dir], { detached: true }).unref();
+  res.json({ dir });
+}));
+
+// Tải clip làm từ Flow lên: một cảnh, hoặc nhiều clip điền lần lượt vào các cảnh còn trống
+const kitResultUpload = multer({
+  storage: multer.diskStorage({ destination: (req, _f, cb) => { const d = path.join(KITS_DIR, req.params.id, 'results'); fs.mkdirSync(d, { recursive: true }); cb(null, d); }, filename: (_r, f, cb) => cb(null, 'kq-' + id() + path.extname(f.originalname).toLowerCase()) }),
+  limits: { fileSize: 500 * 1024 * 1024 },
+  fileFilter: (_r, f, cb) => cb(null, /^video\//.test(f.mimetype) || /\.(mp4|mov|webm|mkv|m4v)$/i.test(f.originalname)),
+});
+app.post('/api/kits/:id/results', (req, res, next) => (db().kits.some((x) => x.id === req.params.id) ? next() : res.status(404).json({ error: 'Không tìm thấy dự án.' })), kitResultUpload.array('clips', 50), h(async (req, res) => {
+  const k = findKit(req.params.id);
+  const files = (req.files || []).slice().sort((a, b) => a.originalname.localeCompare(b.originalname, undefined, { numeric: true }));
+  if (!files.length) throw fail('Chưa chọn clip nào (mp4, mov, webm).');
+  const only = req.query.scene != null ? Number(req.query.scene) : null;
+  const slots = only != null ? [k.scenes[only]].filter(Boolean) : k.scenes.filter((s) => !s.skip && !s.result);
+  if (!slots.length) { files.forEach((f) => rmRel(rel(f.path))); throw fail(only != null ? 'Không có cảnh này.' : 'Mọi cảnh đã có clip. Bấm "Đổi clip" ở từng cảnh để thay.'); }
+  files.forEach((f, j) => {
+    const sc = slots[j];
+    if (!sc) { rmRel(rel(f.path)); return; }
+    rmRel(sc.result);
+    sc.result = rel(f.path); sc.resultName = f.originalname;
+  });
+  k.finalVideo = ''; k.updatedAt = now(); save();
+  res.json({ ...kitView(k), extra: Math.max(0, files.length - slots.length) });
+}));
+app.delete('/api/kits/:id/results/:i', h((req, res) => {
+  const k = findKit(req.params.id);
+  const sc = k.scenes[Number(req.params.i)];
+  if (!sc) throw fail('Không có cảnh này.');
+  rmRel(sc.result); sc.result = ''; sc.resultName = '';
+  k.updatedAt = now(); save();
+  res.json(kitView(k));
+}));
+
+// Ghép các clip kết quả theo thứ tự cảnh
+app.post('/api/kits/:id/render', h(async (req, res) => {
+  const k = findKit(req.params.id);
+  const use = k.scenes.filter((s) => !s.skip);
+  const missing = use.map((s, i) => (s.result ? null : k.scenes.indexOf(s) + 1)).filter(Boolean);
+  const have = use.filter((s) => s.result && fs.existsSync(abs(s.result)));
+  const clips = have.map((s) => abs(s.result));
+  if (!clips.length) throw fail('Chưa có clip nào. Tải các clip làm từ Flow lên trước.');
+  if (missing.length && !req.body.allowMissing) throw fail(`Còn ${missing.length} cảnh chưa có clip (cảnh ${missing.join(', ')}). Tải lên đủ, bỏ qua các cảnh đó, hoặc chọn "Ghép phần đã có".`);
+  const music = req.body.musicFile || '';
+  const out = kitDir(k, `${slug(k.name) || 'video'}.mp4`);
+  // Mặc định cắt mỗi clip Flow (thường 8 giây) cho bằng độ dài cảnh mẫu để giữ nhịp của video mẫu
+  const trim = req.body.trimToScene !== false;
+  const r = await assemble({
+    clips, clipSeconds: trim ? have.map((s) => +(s.end - s.start).toFixed(2)) : [], lines: [], subtitles: false, workDir: kitDir(k), outFile: out,
+    musicFile: music ? path.join(MUSIC_DIR, music) : '', keepClipAudio: req.body.keepClipAudio !== false,
+  });
+  k.finalVideo = rel(out); k.musicFile = music; k.updatedAt = now(); save();
+  res.json({ ...kitView(k), duration: r.duration });
+}));
+app.post('/api/kits/:id/open-folder', h((req, res) => {
+  const k = findKit(req.params.id);
+  if (process.platform === 'win32') spawn('explorer.exe', [kitDir(k)], { detached: true }).unref();
+  res.json({ dir: kitDir(k) });
+}));
+app.delete('/api/kits/:id', h((req, res) => {
+  const k = findKit(req.params.id);
+  fs.rmSync(kitDir(k), { recursive: true, force: true });
+  db().kits = db().kits.filter((x) => x.id !== k.id); save();
+  res.json({ ok: true });
+}));
 
 // ---------- Báo cáo hoa hồng ----------
 app.post('/api/orders/preview', memUpload.single('file'), h((req, res) => {

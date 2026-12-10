@@ -46,7 +46,7 @@ function dialog(html, onMount) {
 }
 
 // ---------- Router ----------
-const routes = { dashboard, products, characters, templates, flows: (a) => window.flowsView(a), images, posts, post, orders, settingsView };
+const routes = { dashboard, products, characters, templates, flows: (a) => window.flowsView(a), kits: (a) => window.kitsView(a), images, posts, post, orders, settingsView };
 async function route() {
   const [name, arg] = (location.hash.slice(1) || 'dashboard').split('/');
   const key = name === 'settings' ? 'settingsView' : name;
