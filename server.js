@@ -1248,7 +1248,8 @@ app.post('/api/edits/:id/media/:mid/extract-audio', h(async (req, res) => {
 // Bỏ video khỏi thư viện; file chỉ bị xóa khi không clip nào dùng
 app.delete('/api/edits/:id/media/:mid', h((req, res) => {
   const e = findEdit(req.params.id);
-  const m = findOr404(mediaOf(e), req.params.mid, 'video trong thư viện');
+  const m = mediaOf(e).find((x) => x.id === req.params.mid);
+  if (!m) return res.json(editView(e)); // đã xóa rồi (bấm hai lần)
   e.media = e.media.filter((x) => x.id !== m.id);
   const used = (x) => x.file === m.file;
   if (!e.clips.some(used) && !(e.trash || []).some(used) && abs(m.file).startsWith(editDir(e))) {
@@ -1345,6 +1346,8 @@ app.put('/api/edits/:id', h((req, res) => {
   if (b.music && typeof b.music === 'object') {
     const m = { ...e.music, ...b.music };
     m.offset = Math.max(0, +m.offset || 0); m.volume = editor.clamp(+(m.volume ?? 1), 0, 2);
+    m.start = Math.max(0, +m.start || 0); m.len = Math.max(0, +m.len || 0);
+    m.fadeIn = editor.clamp(+m.fadeIn || 0, 0, 10); m.fadeOut = m.fadeOut == null || m.fadeOut === '' ? null : editor.clamp(+m.fadeOut || 0, 0, 10);
     m.beats = Array.isArray(m.beats) ? m.beats.slice(0, 5000).map(Number).filter(Number.isFinite) : [];
     if (m.file && !fs.existsSync(path.join(MUSIC_DIR, m.file))) m.file = '';
     e.music = m;
