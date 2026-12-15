@@ -910,6 +910,7 @@ const fontUpload = multer({
 const editView = ({ trash, ...e }) => ({
   ...e,
   clips: e.clips.map((c) => ({ ...c, url: fileUrl(c.file), thumbUrl: fileUrl(c.thumb) })),
+  media: mediaOf(e).map((m) => ({ ...m, url: fileUrl(m.file), thumbUrl: fileUrl(m.thumb), used: e.clips.some((c) => c.file === m.file) })),
   musicUrl: e.music?.file ? '/files/music/' + encodeURIComponent(e.music.file) : null,
   finalUrl: fileUrl(e.finalVideo), previewUrl: fileUrl(e.previewVideo),
   total: editor.timeline(e).total,
@@ -917,18 +918,40 @@ const editView = ({ trash, ...e }) => ({
 });
 const editSummary = (e) => ({ id: e.id, name: e.name, clipCount: e.clips.length, coverUrl: fileUrl(e.clips[0]?.thumb), finalUrl: fileUrl(e.finalVideo), total: editor.timeline(e).total, updatedAt: e.updatedAt });
 
-async function addEditClip(e, file, name) {
+// Thư viện media của dự án: video đã nhập nhưng chưa chắc đã nằm trên dòng thời gian
+function mediaOf(e) {
+  if (!Array.isArray(e.media)) {
+    e.media = [];
+    for (const c of e.clips) {
+      if (e.media.some((m) => m.file === c.file)) continue;
+      e.media.push({ id: id(), file: c.file, name: c.name, duration: c.duration, width: c.width, height: c.height, hasAudio: c.hasAudio, thumb: c.thumb });
+    }
+  }
+  return e.media;
+}
+async function addEditMedia(e, file, name) {
   const info = await editor.probeClip(file);
   if (!info.duration) throw fail(`Không đọc được video "${name}".`);
-  const c = { id: id(), file: rel(file), name, ...info, thumb: '', in: 0, out: +info.duration.toFixed(3), speed: 1, transition: 'cut', transitionDur: 0.3 };
+  const m = { id: id(), file: rel(file), name, ...info, thumb: '' };
+  try {
+    fs.mkdirSync(editDir(e, 'thumbs'), { recursive: true });
+    m.thumb = rel(await editor.thumbnail(file, Math.min(0.5, info.duration / 2), editDir(e, 'thumbs', m.id + '.jpg')));
+  } catch { /* không có ảnh nhỏ cũng được */ }
+  mediaOf(e).push(m);
+  return m;
+}
+function clipFromMedia(m) {
+  const { id: _mid, ...info } = m;
+  const c = { ...info, id: id(), in: 0, out: +m.duration.toFixed(3), speed: 1, transition: 'cut', transitionDur: 0.3 };
   // Bộ thương hiệu: clip mới tự theo chuyển cảnh & màu mặc định
   const br = getBrand();
   if (br.applyOnNew && br.transition) { c.transition = br.transition; c.transitionDur = br.transitionDur || 0.5; }
   if (br.applyOnNew && br.filter && br.filter !== 'none') c.filter = br.filter;
-  try {
-    fs.mkdirSync(editDir(e, 'thumbs'), { recursive: true });
-    c.thumb = rel(await editor.thumbnail(file, Math.min(0.5, info.duration / 2), editDir(e, 'thumbs', c.id + '.jpg')));
-  } catch { /* không có ảnh nhỏ cũng được */ }
+  return c;
+}
+async function addEditClip(e, file, name) {
+  mediaOf(e);
+  const c = clipFromMedia(await addEditMedia(e, file, name));
   e.clips.push(c);
   return c;
 }
@@ -1165,13 +1188,49 @@ app.post('/api/edits/:id/clips', (req, res, next) => (db().edits.some((x) => x.i
   e.updatedAt = now(); save();
   res.json(editView(e));
 }));
+// Nhập video vào thư viện (chưa đưa lên dòng thời gian)
+app.post('/api/edits/:id/media', (req, res, next) => (db().edits.some((x) => x.id === req.params.id) ? next() : res.status(404).json({ error: 'Không tìm thấy dự án edit.' })), editUpload.array('clips', 30), h(async (req, res) => {
+  const e = findEdit(req.params.id);
+  const files = (req.files || []).slice().sort((a, b) => a.originalname.localeCompare(b.originalname, undefined, { numeric: true }));
+  if (!files.length) throw fail('Chưa chọn video nào (mp4, mov, webm).');
+  mediaOf(e);
+  const added = [];
+  for (const f of files) {
+    try { added.push((await addEditMedia(e, f.path, f.originalname)).id); } catch (err) { rmRel(rel(f.path)); throw err; }
+  }
+  e.updatedAt = now(); save();
+  res.json({ ...editView(e), added });
+}));
+// Kéo một video trong thư viện xuống dòng thời gian, chèn ở vị trí index
+app.post('/api/edits/:id/clips/from-media', h((req, res) => {
+  const e = findEdit(req.params.id);
+  const m = findOr404(mediaOf(e), req.body.mediaId, 'video trong thư viện');
+  const c = clipFromMedia(m);
+  const i = editor.clamp(Math.round(+req.body.index), 0, e.clips.length);
+  e.clips.splice(Number.isFinite(i) ? i : e.clips.length, 0, c);
+  e.updatedAt = now(); save();
+  res.json({ ...editView(e), clipId: c.id });
+}));
+// Bỏ video khỏi thư viện; file chỉ bị xóa khi không clip nào dùng
+app.delete('/api/edits/:id/media/:mid', h((req, res) => {
+  const e = findEdit(req.params.id);
+  const m = findOr404(mediaOf(e), req.params.mid, 'video trong thư viện');
+  e.media = e.media.filter((x) => x.id !== m.id);
+  const used = (x) => x.file === m.file;
+  if (!e.clips.some(used) && !(e.trash || []).some(used) && abs(m.file).startsWith(editDir(e))) {
+    rmRel(m.file);
+    if (!e.clips.some((x) => x.thumb === m.thumb)) rmRel(m.thumb);
+  }
+  e.updatedAt = now(); save();
+  res.json(editView(e));
+}));
 app.delete('/api/edits/:id/clips/:cid', h((req, res) => {
   const e = findEdit(req.params.id);
   const c = findOr404(e.clips, req.params.cid, 'clip');
   // Clip tách ra từ cùng một file thì giữ file lại
-  const shared = e.clips.some((x) => x.id !== c.id && x.file === c.file);
+  const shared = e.clips.some((x) => x.id !== c.id && x.file === c.file) || mediaOf(e).some((m) => m.file === c.file);
   if (!shared && abs(c.file).startsWith(editDir(e))) rmRel(c.file);
-  if (!e.clips.some((x) => x.id !== c.id && x.thumb === c.thumb)) rmRel(c.thumb);
+  if (!e.clips.some((x) => x.id !== c.id && x.thumb === c.thumb) && !mediaOf(e).some((m) => m.thumb === c.thumb)) rmRel(c.thumb);
   e.clips = e.clips.filter((x) => x.id !== c.id);
   e.updatedAt = now(); save();
   res.json(editView(e));

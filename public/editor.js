@@ -59,7 +59,8 @@
   let SEL = null;          // { type: 'clip'|'text', id }
   let T = 0;               // vị trí vạch đỏ (giây)
   let PLAY = false, t0 = 0, raf = 0, curSeg = -1;
-  let XT = false;   // đang xem bản render chính xác ngay trong khung xem
+  let XT = false;
+  let SRC = null;  // video trong thư viện đang được xem thử   // đang xem bản render chính xác ngay trong khung xem
   let PPS = 40;            // số px cho 1 giây trên dòng thời gian
   let zoom = 1;
   let SNAP = true;
@@ -171,7 +172,7 @@
     stop();
     [E, fonts, musicList, posts, stickerLib] = await Promise.all([api('/api/edits/' + eid), api('/api/fonts'), api('/api/music'), api('/api/posts').catch(() => []), api('/api/stickers').catch(() => [])]);
     E.texts ||= []; E.stickers ||= []; E.captions ||= { enabled: true, words: [], style: {} }; CAPENG = null;
-    XT = false; HIST = []; FUT = []; KNOWN = new Set(E.clips.map((c) => c.id)); LAST = snap(); E.music ||= { file: '', offset: 0, volume: 1, beats: [], beatEvery: 2 };
+    XT = false; SRC = null; HIST = []; FUT = []; KNOWN = new Set(E.clips.map((c) => c.id)); LAST = snap(); E.music ||= { file: '', offset: 0, volume: 1, beats: [], beatEvery: 2 };
     SEL = E.clips[0] ? { type: 'clip', id: E.clips[0].id } : null;
     T = 0; curSeg = -1; MUSIC = null; zoom = 1;
     fonts.forEach(loadFont);
@@ -194,8 +195,8 @@
             </nav>
             <div class="cc-panel">
               <div class="cc-pane" data-pane="media">
-                <div class="row"><b>Clip trong dự án</b><div class="spacer"></div><label class="btn small primary" style="margin:0">＋ Nhập<input type="file" id="ed-add" accept="video/*" multiple hidden></label></div>
-                <div class="cc-drop" id="cc-drop">Kéo thả video vào đây để thêm clip</div>
+                <div class="row"><b>Thư viện</b><div class="spacer"></div><label class="btn small primary" style="margin:0">＋ Nhập<input type="file" id="ed-add" accept="video/*" multiple hidden></label></div>
+                <div class="cc-drop" id="cc-drop">Kéo thả file video vào đây để nhập. Bấm một video để xem thử, kéo xuống dòng thời gian để dùng.</div>
                 <div class="cc-media" id="cc-media"></div>
               </div>
               <div class="cc-pane" data-pane="audio"><div class="card" id="musicbox"></div></div>
@@ -262,9 +263,9 @@
     $('#ed-split').onclick = splitAtPlayhead;
     $('#ed-addtext').onclick = () => addText('title');
     $('#ed-addsticker').onclick = openStickerPicker;
-    $('#ed-add').onchange = (e) => uploadClips([...e.target.files]);
+    $('#ed-add').onchange = (e) => { importMedia([...e.target.files]); e.target.value = ''; };
     $('#ed-snap').onchange = (e) => (SNAP = e.target.checked);
-    $('#ed-seek').oninput = (e) => seek(+e.target.value);
+    $('#ed-seek').oninput = (e) => (SRC ? srcSeek(+e.target.value) : seek(+e.target.value));
     $('#tl-undo').onclick = () => undoRedo(-1);
     $('#tl-redo').onclick = () => undoRedo(1);
     $('#tl-del').onclick = deleteSel;
@@ -283,7 +284,7 @@
       if (!e.dataTransfer.files.length) return;
       e.preventDefault(); drop.classList.remove('on');
       const vids = [...e.dataTransfer.files].filter((x) => /^video\//.test(x.type) || /\.(mp4|mov|webm|mkv)$/i.test(x.name));
-      if (vids.length) uploadClips(vids); else toast('Chỉ nhận file video.', true);
+      if (vids.length) importMedia(vids); else toast('Chỉ nhận file video.', true);
     };
     $('#ed-preview').onclick = () => startRender(true);
     $('#ed-export').onclick = () => startRender(false);
@@ -307,8 +308,8 @@
     if (e.code === 'Space') { e.preventDefault(); PLAY ? stop() : play(); }
     else if (e.key === 's' || e.key === 'S') splitAtPlayhead();
     else if (e.key === 't' || e.key === 'T') addText('title');
-    else if (e.key === 'ArrowLeft') { seek(T - (e.shiftKey ? 1 : 1 / 30)); }
-    else if (e.key === 'ArrowRight') { seek(T + (e.shiftKey ? 1 : 1 / 30)); }
+    else if (e.key === 'ArrowLeft') { const d = e.shiftKey ? 1 : 1 / 30; SRC ? srcSeek($('#pvx').currentTime - d) : seek(T - d); }
+    else if (e.key === 'ArrowRight') { const d = e.shiftKey ? 1 : 1 / 30; SRC ? srcSeek($('#pvx').currentTime + d) : seek(T + d); }
     else if (e.key === 'n' || e.key === 'N') openStickerPicker();
     else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSel(); }
     else if (e.key === 'Escape') { closeCtx(); SEL = null; renderTimeline(); renderInspector(); renderOverlay(); }
@@ -320,7 +321,7 @@
       const fd = new FormData(); files.forEach((f) => fd.append('clips', f));
       await save(true);
       const r = await api(`/api/edits/${E.id}/clips`, { method: 'POST', body: fd });
-      E.clips = r.clips;
+      E.clips = r.clips; if (r.media) E.media = r.media;
       if (!SEL && E.clips[0]) SEL = { type: 'clip', id: E.clips[0].id };
       changed();
     });
@@ -332,14 +333,10 @@
     const st = $('#stage');
     if (!st) return;
     stop();
-    let x = $('#pvx');
-    if (!x) {
-      x = document.createElement('video'); x.id = 'pvx'; x.playsInline = true; x.preload = 'auto';
-      const b = document.createElement('div'); b.className = 'xt-badge';
-      b.innerHTML = '🎯 Bản chính xác <button class="small" title="Quay về xem nhanh để sửa">✕</button>';
-      b.querySelector('button').onclick = () => exitExact();
-      st.append(x, b);
-    }
+    if (SRC) exitSource();
+    const { x, b } = ensurePvx();
+    b.innerHTML = '🎯 Bản chính xác <button class="small" title="Quay về xem nhanh để sửa">✕</button>';
+    b.querySelector('button').onclick = () => exitExact();
     x.src = url;
     x.onended = () => { if (PLAY && XT) { T = tl().total; stop(); updatePlayhead(); } };
     XT = true; st.classList.add('exact');
@@ -353,6 +350,14 @@
     curSeg = -1; showFrame(); renderOverlay();
   }
   function play() {
+    if (SRC) {
+      const x = $('#pvx');
+      if (x.ended || x.currentTime >= (SRC.duration || x.duration) - 0.05) x.currentTime = 0;
+      PLAY = true; x.play().catch(() => {});
+      $('#ed-play').textContent = '⏸';
+      raf = requestAnimationFrame(tick);
+      return;
+    }
     const { total } = tl();
     if (!total) return;
     if (T >= total - 0.05) T = 0;
@@ -378,6 +383,7 @@
   }
   function tick() {
     if (!PLAY) return;
+    if (SRC) { srcUi(); raf = requestAnimationFrame(tick); return; }
     const { total } = tl();
     if (XT) {
       const x = $('#pvx');
@@ -393,6 +399,7 @@
     if (PLAY) raf = requestAnimationFrame(tick);
   }
   function seek(t) {
+    if (SRC) exitSource();
     const { total } = tl();
     T = clamp(t, 0, Math.max(0, total - 0.001));
     if (XT) { const x = $('#pvx'); if (x) x.currentTime = T; }
@@ -434,6 +441,7 @@
   function showFrame() {
     const pv = $('#pv');
     if (!pv) return;
+    if (SRC) return;
     if (XT) {
       const x = $('#pvx');
       if (x && !PLAY && Math.abs(x.currentTime - T) > 0.03) x.currentTime = T;
@@ -585,12 +593,13 @@
     box.innerHTML = `<div class="tl-inner" style="width:${W}px">
       <div class="tl-ruler" id="tl-ruler">${ruler}${beatDots}</div>
       <div class="tl-beats">${beatLines}</div>
-      <div class="tl-row tl-v" id="tl-v">${clips || '<div class="muted small" style="padding:18px">Thêm clip để bắt đầu</div>'}</div>
+      <div class="tl-row tl-v" id="tl-v">${clips || '<div class="muted small" style="padding:18px">Kéo video từ thư viện bên trái thả vào đây</div>'}</div>
       <div class="tl-row tl-t" id="tl-t">${texts}</div>
       <div class="tl-row tl-t tl-s" id="tl-s">${stks}</div>
       ${capWords().length ? `<div class="tl-row tl-t tl-c" id="tl-c">${capGroups().map((g) => `<div class="tl-cap${SEL?.type === 'cap' && SEL.id === g[0].s ? ' sel' : ''}" data-cs="${g[0].s}" style="left:${g[0].s * PPS}px;width:${Math.max(6, (g[g.length - 1].e - g[0].s) * PPS)}px" title="${esc(g.map((w) => w.w).join(' '))}">${esc(g.map((w) => w.w).join(' '))}</div>`).join('')}</div>` : ''}
       <div class="tl-row tl-m" id="tl-m"><canvas id="tl-wave" height="44"></canvas>${E.music.file ? '' : '<span class="muted small" style="position:absolute;left:8px;top:14px">Chưa chọn nhạc nền (bên phải)</span>'}</div>
       <div class="tl-end" style="left:${total * PPS}px"></div>
+      <div class="tl-ins" id="tl-ins"></div>
       <div class="tl-ph" id="tl-ph"></div>
     </div>`;
     drawWave(W);
@@ -601,7 +610,7 @@
   }
   function updatePlayhead() {
     const sk = $('#ed-seek');
-    if (sk) {
+    if (sk && !SRC) {
       const tot = tl().total;
       sk.max = Math.max(0.01, tot).toFixed(2); sk.value = T.toFixed(2);
       sk.style.setProperty('--p', (tot ? (T / tot) * 100 : 0).toFixed(2) + '%');
@@ -671,6 +680,29 @@
       window.addEventListener('pointermove', mv);
       window.addEventListener('pointerup', () => { window.removeEventListener('pointermove', mv); save(); }, { once: true });
     };
+    // Thả video từ thư viện (hoặc file từ máy) xuống hàng video
+    const vrow = $('#tl-v'), ins = $('#tl-ins');
+    const tAt = (x) => Math.max(0, (x - $('#tl .tl-inner').getBoundingClientRect().left) / PPS);
+    const isMedia = (e) => { const ty = [...e.dataTransfer.types]; return ty.includes('text/mid') || ty.includes('Files'); };
+    vrow.ondragover = (e) => {
+      if (!isMedia(e)) return;
+      e.preventDefault(); e.dataTransfer.dropEffect = 'copy';
+      const { segs, total } = tl(); const i = insertIndexAt(tAt(e.clientX));
+      ins.style.left = (i < segs.length ? segs[i].start : total) * PPS + 'px'; ins.style.top = vrow.offsetTop + 'px'; ins.style.height = vrow.offsetHeight + 'px';
+      ins.classList.add('on');
+    };
+    vrow.ondragleave = (e) => { if (!vrow.contains(e.relatedTarget)) ins.classList.remove('on'); };
+    vrow.ondrop = (e) => {
+      ins.classList.remove('on');
+      const mid = e.dataTransfer.getData('text/mid');
+      const i = insertIndexAt(tAt(e.clientX));
+      if (mid) { e.preventDefault(); addFromMedia(mid, i); }
+      else if (e.dataTransfer.files.length) {
+        e.preventDefault();
+        const vids = [...e.dataTransfer.files].filter((x) => /^video\//.test(x.type) || /\.(mp4|mov|webm|mkv)$/i.test(x.name));
+        if (vids.length) uploadClips(vids);
+      }
+    };
     // Clip
     $$('.tl-clip').forEach((el) => {
       const c = E.clips.find((x) => x.id === el.dataset.cid);
@@ -682,7 +714,7 @@
       };
       const body = el.querySelector('.tl-body');
       body.ondragstart = (e) => { e.dataTransfer.setData('text/cid', c.id); e.dataTransfer.effectAllowed = 'move'; };
-      el.ondragover = (e) => { e.preventDefault(); el.classList.add('drop'); };
+      el.ondragover = (e) => { e.preventDefault(); if ([...e.dataTransfer.types].includes('text/cid')) el.classList.add('drop'); };
       el.ondragleave = () => el.classList.remove('drop');
       el.ondrop = (e) => {
         e.preventDefault(); el.classList.remove('drop');
@@ -773,7 +805,7 @@
   const snap = () => JSON.stringify({ clips: E.clips, texts: E.texts, stickers: E.stickers, captions: E.captions, music: { ...E.music, beats: undefined }, keepClipAudio: E.keepClipAudio, clipVolume: E.clipVolume });
   function record() {
     const s = snap();
-    if (LAST && s !== LAST) { exitExact(); HIST.push(LAST); if (HIST.length > 80) HIST.shift(); FUT = []; }
+    if (LAST && s !== LAST) { exitExact(); exitSource(); HIST.push(LAST); if (HIST.length > 80) HIST.shift(); FUT = []; }
     LAST = s; updUndoBtns();
   }
   function updUndoBtns() {
@@ -1343,18 +1375,110 @@
   function renderMedia() {
     const box = $('#cc-media');
     if (!box) return;
-    const { segs } = tl();
-    box.innerHTML = segs.map((s) => `
-      <button class="cc-mi${SEL?.type === 'clip' && SEL.id === s.c.id ? ' sel' : ''}" data-mcid="${s.c.id}" title="${esc(s.c.name || '')}">
-        <span class="cc-th" style="background-image:url('${s.c.thumbUrl || ''}')"><em>${s.len.toFixed(1)}s</em></span>
-        <span class="cc-mn">${s.i + 1}. ${esc((s.c.name || 'Clip').replace(/\.[a-z0-9]+$/i, ''))}</span>
-      </button>`).join('') || '<p class="muted small">Chưa có clip.</p>';
-    $$('[data-mcid]', box).forEach((b) => (b.onclick = () => {
-      const s = tl().segs.find((x) => x.c.id === b.dataset.mcid);
-      SEL = { type: 'clip', id: s.c.id }; seek(s.start + 0.001);
-      renderTimeline(); renderInspector(); renderOverlay();
+    const used = (m) => E.clips.some((c) => c.file === m.file);
+    box.innerHTML = (E.media || []).map((m) => `
+      <div class="cc-mi${SRC?.id === m.id ? ' sel' : ''}" data-mid="${m.id}" draggable="true" title="${esc(m.name || '')} · bấm để xem, kéo xuống dòng thời gian để dùng">
+        <span class="cc-th" style="background-image:url('${m.thumbUrl || ''}')">
+          <em>${fmt(m.duration).replace(/\.\d$/, '')}</em>
+          ${used(m) ? '<b class="cc-used" title="Đã có trên dòng thời gian">✓</b>' : ''}
+          <button class="cc-add" data-addm="${m.id}" title="Thêm vào dòng thời gian">＋</button>
+          <button class="cc-mdel" data-delm="${m.id}" title="Bỏ khỏi thư viện">×</button>
+        </span>
+        <span class="cc-mn">${esc((m.name || 'Video').replace(/\.[a-z0-9]+$/i, ''))}</span>
+      </div>`).join('') || '<p class="muted small">Chưa có video. Bấm ＋ Nhập hoặc kéo thả file vào đây.</p>';
+    $$('[data-mid]', box).forEach((el) => {
+      const m = E.media.find((x) => x.id === el.dataset.mid);
+      el.onclick = (e) => { if (e.target.closest('button')) return; enterSource(m); };
+      el.ondragstart = (e) => { e.dataTransfer.setData('text/mid', m.id); e.dataTransfer.effectAllowed = 'copy'; document.body.classList.add('cc-dragging'); };
+      el.ondragend = () => { document.body.classList.remove('cc-dragging'); $('#tl-ins')?.classList.remove('on'); };
+    });
+    $$('[data-addm]', box).forEach((b) => (b.onclick = () => addFromMedia(b.dataset.addm, insertAfterPlayhead())));
+    $$('[data-delm]', box).forEach((b) => (b.onclick = async () => {
+      const m = E.media.find((x) => x.id === b.dataset.delm);
+      if (!confirm(used(m) ? `Bỏ "${m.name}" khỏi thư viện? Clip đã đặt trên dòng thời gian vẫn giữ nguyên.` : `Bỏ "${m.name}" khỏi thư viện và xóa file?`)) return;
+      if (SRC?.id === m.id) exitSource();
+      await save(true);
+      const r = await api(`/api/edits/${E.id}/media/${m.id}`, { method: 'DELETE' });
+      E.media = r.media; renderMedia();
     }));
   }
+  // Nút ＋: chèn ngay sau clip đang nằm dưới vạch đỏ
+  function insertAfterPlayhead() {
+    const { segs } = tl();
+    if (!segs.length) return 0;
+    return segAt(T, segs).i + 1;
+  }
+  // Chèn trước clip mà thời điểm t rơi vào nửa đầu của nó
+  function insertIndexAt(t) {
+    const { segs } = tl();
+    const i = segs.findIndex((s) => t < s.start + s.len / 2);
+    return i < 0 ? segs.length : i;
+  }
+  async function importMedia(files) {
+    if (!files.length) return;
+    await busy(`Đang nhập ${files.length} video…`, async () => {
+      await save(true);
+      const r = await api(`/api/edits/${E.id}/media`, { method: 'POST', body: (() => { const fd = new FormData(); files.forEach((f) => fd.append('clips', f)); return fd; })() });
+      E.media = r.media;
+      setTab('media'); renderMedia();
+      toast(`Đã nhập ${r.added.length} video vào thư viện. Kéo xuống dòng thời gian để dùng.`);
+    });
+  }
+  async function addFromMedia(mid, index) {
+    stopIfPlaying();
+    try {
+      await save(true);
+      const r = await api(`/api/edits/${E.id}/clips/from-media`, { method: 'POST', body: { mediaId: mid, index } });
+      exitSource();
+      E.clips = r.clips; E.media = r.media; E.clips.forEach((c) => KNOWN.add(c.id));
+      SEL = { type: 'clip', id: r.clipId }; curSeg = -1;
+      const s = tl().segs.find((x) => x.c.id === r.clipId);
+      T = s ? s.start + 0.001 : T;
+      changed();
+    } catch (e) { toast(e.message, true); }
+  }
+  // Xem thử một video trong thư viện ngay ở khung xem (chưa đụng tới dòng thời gian)
+  function ensurePvx() {
+    const st = $('#stage');
+    let x = $('#pvx'), b = $('#stage .xt-badge');
+    if (!x) {
+      x = document.createElement('video'); x.id = 'pvx'; x.playsInline = true; x.preload = 'auto';
+      b = document.createElement('div'); b.className = 'xt-badge';
+      st.append(x, b);
+    }
+    return { x, b, st };
+  }
+  function enterSource(m) {
+    stop();
+    if (XT) exitExact();
+    const { x, b, st } = ensurePvx();
+    SRC = m;
+    b.innerHTML = `🎞 ${esc((m.name || 'Video').replace(/\.[a-z0-9]+$/i, '').slice(0, 22))} <button class="small primary" title="Chèn vào dòng thời gian tại vạch đỏ">＋ Thêm</button><button class="small" title="Quay về xem dòng thời gian">✕</button>`;
+    const [add, close] = b.querySelectorAll('button');
+    add.onclick = () => addFromMedia(m.id, insertAfterPlayhead());
+    close.onclick = () => exitSource();
+    x.src = m.url; x.muted = false; x.volume = 1;
+    x.onended = () => { if (PLAY && SRC) stop(); };
+    x.onloadedmetadata = () => { if (SRC === m) { x.currentTime = 0.05; srcUi(); } };
+    st.classList.add('exact', 'src');
+    renderMedia(); srcUi();
+  }
+  function exitSource() {
+    if (!SRC) return;
+    stop(); SRC = null;
+    const st = $('#stage'); if (st) st.classList.remove('exact', 'src');
+    $('#pvx')?.pause();
+    curSeg = -1; renderMedia(); showFrame(); renderOverlay(); updatePlayhead();
+  }
+  function srcUi() {
+    const x = $('#pvx'), sk = $('#ed-seek');
+    if (!x || !SRC) return;
+    const dur = SRC.duration || x.duration || 0;
+    $('#ed-time').textContent = `${fmt(x.currentTime || 0)} / ${fmt(dur)}`;
+    if (sk) { sk.max = Math.max(0.01, dur).toFixed(2); sk.value = (x.currentTime || 0).toFixed(2); sk.style.setProperty('--p', (dur ? ((x.currentTime || 0) / dur) * 100 : 0).toFixed(2) + '%'); }
+  }
+  function srcSeek(t) { const x = $('#pvx'); if (!x || !SRC) return; x.currentTime = clamp(t, 0, SRC.duration || x.duration || 0); srcUi(); }
+
   function renderTpls() {
     const box = $('#cc-tpls');
     if (!box) return;

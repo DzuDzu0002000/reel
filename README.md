@@ -37,7 +37,7 @@ Mục **🎥 Làm video Flow**: dùng khi không muốn trả tiền API tạo �
 4. **Ghép video**: tải các clip từ Flow lên từng cảnh, hoặc tải nhiều clip một lúc (xếp theo tên file canh-01, canh-02…). Bấm **🎬 Ghép video**: mỗi clip được cắt cho bằng độ dài cảnh mẫu (giữ nhịp video mẫu), thêm nhạc nền nếu muốn, xuất mp4 9:16 trong `data/kits/…`. Muốn chỉnh kỹ theo nhạc thì bấm **✂️ Edit theo nhạc**.
 
 ### Edit video theo nhạc (mục ✂️ Edit video)
-Chạy trên máy bằng ffmpeg, không tốn tiền API. Trình edit mở toàn màn hình, nền tối: bên trái là các tab **Media · Âm thanh · Chữ · Nhãn dán · Phụ đề · Xuất** (kéo thả video vào tab Media để thêm clip), giữa là khung xem, phải là bảng chỉnh mục đang chọn, dưới là dòng thời gian có tên từng hàng và thanh trượt phóng to. Bấm ‹ ở góc trên để về danh sách.
+Chạy trên máy bằng ffmpeg, không tốn tiền API. Trình edit mở toàn màn hình, nền tối: bên trái là các tab **Media · Âm thanh · Chữ · Nhãn dán · Phụ đề · Xuất** (tab Media là thư viện: Nhập hoặc kéo thả file vào, bấm để xem thử, kéo xuống dòng thời gian hoặc bấm ＋ để dùng), giữa là khung xem, phải là bảng chỉnh mục đang chọn, dưới là dòng thời gian có tên từng hàng và thanh trượt phóng to. Bấm ‹ ở góc trên để về danh sách.
 1. **Tạo dự án**: tải các clip đã làm trên Flow lên, hoặc lấy luôn clip của một dự án Làm video Flow.
 2. **Nhạc nền**: chọn hoặc tải nhạc lên (nhớ dùng nhạc được phép dùng). Tool **tự dò nhịp (BPM)** và vẽ vạch nhịp trên dòng thời gian. Kéo dải sóng nhạc để chọn đoạn nhạc bắt đầu, bấm "Bắt đầu đúng nhịp".
 3. **Khớp chuyển cảnh với nhạc**, chọn chuyển cảnh mỗi 1/2/4/8 nhịp:
