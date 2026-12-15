@@ -127,6 +127,7 @@
   // ---------- Danh sách dự án ----------
   async function editsView(eid) {
     if (eid) return editDetail(eid);
+    document.body.classList.remove('cc-mode');
     const [list, kits] = await Promise.all([api('/api/edits'), api('/api/kits').catch(() => [])]);
     view.innerHTML = `
       <div class="row"><h2 style="margin:0">Edit video</h2><div class="spacer"></div><button id="e-brand">🎨 Bộ thương hiệu</button></div>
@@ -174,51 +175,82 @@
     SEL = E.clips[0] ? { type: 'clip', id: E.clips[0].id } : null;
     T = 0; curSeg = -1; MUSIC = null; zoom = 1;
     fonts.forEach(loadFont);
+    document.body.classList.add('cc-mode');
     view.innerHTML = `
-      <div class="row ed-top">
-        <a href="#edits">← Edit video</a>
-        <input id="ed-name" value="${esc(E.name)}" style="max-width:280px;font-weight:600">
-        <label class="row small" style="margin:0;gap:6px">Khung<select id="ed-fit" style="width:auto"><option value="crop">Lấp đầy 9:16 (cắt viền)</option><option value="blur">Giữ nguyên khung, nền mờ</option></select></label>
-        <span class="muted small" id="ed-status"></span>
-        <div class="spacer"></div>
-        <label class="btn" style="margin:0">+ Thêm clip<input type="file" id="ed-add" accept="video/*" multiple hidden></label>
-        <button id="ed-brand" title="Logo, phông, màu, phụ đề, chuyển cảnh của fanpage">🎨 Áp thương hiệu</button>
-        <button id="ed-preview">👁 Xem thử chính xác</button>
-        <button class="primary" id="ed-export">⬇ Xuất video 1080×1920</button>
-      </div>
-      <div class="ed-main">
-        <div class="card ed-pv">
-          <div class="ed-stage" id="stage"><video id="pv" playsinline preload="auto"></video><div id="vign"></div><div id="ov"></div><div class="ed-empty" id="pv-empty">Chưa có clip</div></div>
-          <input type="range" id="ed-seek" class="ed-seek" min="0" max="1" step="0.01" value="0" title="Kéo để tua">
-          <div class="row ed-controls">
-            <button id="ed-play" title="Phím cách">▶</button>
-            <span class="mono" id="ed-time">0:00.0 / 0:00.0</span>
-            <div class="spacer"></div>
-            <button id="ed-split" title="Phím S">✂ Tách</button>
-            <button id="ed-addtext" title="Phím T">＋ Chữ</button>
-            <button id="ed-addsticker" title="Phím N">★ Nhãn dán</button>
-          </div>
-          <p class="muted small" style="margin:6px 0 0">Xem trước nhanh chưa có hiệu ứng chuyển cảnh. Bấm "Xem thử chính xác" để xem bản giống hệt video xuất ra.</p>
-        </div>
-        <div class="card ed-insp" id="insp"></div>
-        <div class="ed-side">
-          <div class="card" id="musicbox"></div>
-          <div class="card mt" id="capbox"></div>
-          <div class="card mt" id="outbox"></div>
-        </div>
-      </div>
-      <div class="card mt ed-tlcard">
-        <div class="row small" style="margin-bottom:6px">
-          <b>Dòng thời gian</b>
-          <span class="muted">Kéo clip để đổi thứ tự · kéo mép để cắt · chuột phải để tách, nhân đôi, xóa · Delete xóa · Ctrl+Z hoàn tác</span>
+      <div class="cc">
+        <header class="cc-top">
+          <a class="cc-back" href="#edits" title="Về danh sách dự án">‹</a>
+          <input id="ed-name" class="cc-name" value="${esc(E.name)}">
+          <span class="muted small" id="ed-status"></span>
           <div class="spacer"></div>
-          <label class="row" style="margin:0;gap:4px"><input type="checkbox" id="ed-snap" ${SNAP ? 'checked' : ''} style="width:auto"> Hít vào nhịp</label>
-          <button id="tl-undo" title="Hoàn tác (Ctrl+Z)" disabled>↶</button><button id="tl-redo" title="Làm lại (Ctrl+Y)" disabled>↷</button>
-          <button id="tl-del" title="Xóa mục đang chọn (Delete)" disabled>🗑 Xóa</button>
-          <label class="row" style="margin:0;gap:4px"><input type="checkbox" id="ed-beats" ${localStorage.hideBeats === '1' ? '' : 'checked'} style="width:auto"> Hiện nhịp</label>
-          <button id="ed-zout">－</button><button id="ed-zin">＋</button>
+          <button id="ed-brand" title="Logo, phông, màu, phụ đề, chuyển cảnh của fanpage">🎨 Áp thương hiệu</button>
+          <button id="ed-preview" title="Render nhanh bản 540×960 có đủ chuyển cảnh, hiệu ứng, phát ngay trong khung xem">👁 Xem thử chính xác</button>
+          <button class="primary" id="ed-export">⬆ Xuất video</button>
+        </header>
+        <div class="cc-mid">
+          <aside class="cc-left">
+            <nav class="cc-tabs">
+              ${CC_TABS.map(([k, ic, l]) => `<button class="cc-tab" data-tab="${k}"><i>${ic}</i>${l}</button>`).join('')}
+            </nav>
+            <div class="cc-panel">
+              <div class="cc-pane" data-pane="media">
+                <div class="row"><b>Clip trong dự án</b><div class="spacer"></div><label class="btn small primary" style="margin:0">＋ Nhập<input type="file" id="ed-add" accept="video/*" multiple hidden></label></div>
+                <div class="cc-drop" id="cc-drop">Kéo thả video vào đây để thêm clip</div>
+                <div class="cc-media" id="cc-media"></div>
+              </div>
+              <div class="cc-pane" data-pane="audio"><div class="card" id="musicbox"></div></div>
+              <div class="cc-pane" data-pane="text">
+                <div class="row"><b>Kiểu chữ</b><div class="spacer"></div><button class="small" id="ed-addtext" title="Phím T">＋ Chữ mặc định</button></div>
+                <p class="muted small">Bấm một kiểu để chèn tại vạch đỏ.</p>
+                <div class="cc-tpls" id="cc-tpls"></div>
+              </div>
+              <div class="cc-pane" data-pane="sticker">
+                <div class="row"><b>Nhãn dán</b><div class="spacer"></div><button class="small" id="ed-addsticker" title="Phím N">⤢ Bảng lớn</button></div>
+                <div id="cc-stk"></div>
+              </div>
+              <div class="cc-pane" data-pane="cap"><div class="card" id="capbox"></div></div>
+              <div class="cc-pane" data-pane="out"><div class="card" id="outbox"></div></div>
+            </div>
+          </aside>
+          <section class="cc-player">
+            <div class="cc-phead"><span>Trình phát</span><div class="spacer"></div>
+              <select id="ed-fit" title="Cách đưa clip vào khung 9:16"><option value="crop">9:16 · lấp đầy</option><option value="blur">9:16 · nền mờ</option></select></div>
+            <div class="cc-stagewrap">
+              <div class="ed-stage" id="stage"><video id="pv" playsinline preload="auto"></video><div id="vign"></div><div id="ov"></div><div class="ed-empty" id="pv-empty">Chưa có clip · bấm ＋ Nhập bên trái</div></div>
+            </div>
+            <div class="cc-pbar">
+              <input type="range" id="ed-seek" class="ed-seek" min="0" max="1" step="0.01" value="0" title="Kéo để tua">
+              <div class="cc-pctl">
+                <span class="mono" id="ed-time">0:00.0 / 0:00.0</span>
+                <button class="cc-play" id="ed-play" title="Phát / dừng (phím cách)">▶</button>
+                <span class="muted small cc-hint">Space phát · ←/→ từng khung</span>
+              </div>
+            </div>
+          </section>
+          <aside class="cc-right"><div class="card ed-insp" id="insp"></div></aside>
         </div>
-        <div class="ed-tl" id="tl"></div>
+        <section class="cc-tl">
+          <div class="cc-tlbar">
+            <button class="cc-ib" id="tl-undo" title="Hoàn tác (Ctrl+Z)" disabled>↶</button>
+            <button class="cc-ib" id="tl-redo" title="Làm lại (Ctrl+Y)" disabled>↷</button>
+            <span class="cc-sep"></span>
+            <button class="cc-ib" id="ed-split" title="Tách tại vạch đỏ (S)">✂</button>
+            <button class="cc-ib" id="tl-dup" title="Nhân đôi (Ctrl+D)">⧉</button>
+            <button class="cc-ib" id="tl-del" title="Xóa mục đang chọn (Delete)" disabled>🗑</button>
+            <span class="muted small cc-hint">Chuột phải vào khối để có thêm thao tác · kéo mép clip để cắt</span>
+            <div class="spacer"></div>
+            <label class="cc-tg" title="Khi kéo, tự hít vào vạch nhịp"><input type="checkbox" id="ed-snap" ${SNAP ? 'checked' : ''}><span>🧲 Hít nhịp</span></label>
+            <label class="cc-tg" title="Hiện vạch nhịp nhạc"><input type="checkbox" id="ed-beats" ${localStorage.hideBeats === '1' ? '' : 'checked'}><span>♪ Hiện nhịp</span></label>
+            <span class="cc-sep"></span>
+            <button class="cc-ib" id="ed-zout" title="Thu nhỏ dòng thời gian">－</button>
+            <input type="range" id="ed-zoom" class="cc-zoom" min="-3" max="5" step="0.1" value="0" title="Phóng to / thu nhỏ">
+            <button class="cc-ib" id="ed-zin" title="Phóng to dòng thời gian">＋</button>
+          </div>
+          <div class="cc-tlbody">
+            <div class="cc-heads" id="tl-heads"></div>
+            <div class="ed-tl" id="tl"></div>
+          </div>
+        </section>
       </div>
       <audio id="au" preload="auto"></audio>`;
     $('#ed-fit').value = E.fit || 'crop';
@@ -237,8 +269,22 @@
     $('#tl-redo').onclick = () => undoRedo(1);
     $('#tl-del').onclick = deleteSel;
     $('#ed-beats').onchange = (e) => { localStorage.hideBeats = e.target.checked ? '0' : '1'; renderTimeline(); };
-    $('#ed-zin').onclick = () => { zoom = Math.min(8, zoom * 1.5); renderTimeline(); };
-    $('#ed-zout').onclick = () => { zoom = Math.max(0.3, zoom / 1.5); renderTimeline(); };
+    $('#ed-zin').onclick = () => { zoom = Math.min(32, zoom * 1.5); renderTimeline(); };
+    $('#ed-zout').onclick = () => { zoom = Math.max(0.125, zoom / 1.5); renderTimeline(); };
+    $('#ed-zoom').oninput = (e) => { zoom = 2 ** +e.target.value; renderTimeline(); };
+    $('#tl-dup').onclick = duplicateSel;
+    $$('.cc-tab').forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
+    setTab(localStorage.ccTab || 'media');
+    renderTpls();
+    const drop = $('#cc-drop'), left = $('.cc-left');
+    left.ondragover = (e) => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); drop.classList.add('on'); } };
+    left.ondragleave = (e) => { if (!left.contains(e.relatedTarget)) drop.classList.remove('on'); };
+    left.ondrop = (e) => {
+      if (!e.dataTransfer.files.length) return;
+      e.preventDefault(); drop.classList.remove('on');
+      const vids = [...e.dataTransfer.files].filter((x) => /^video\//.test(x.type) || /\.(mp4|mov|webm|mkv)$/i.test(x.name));
+      if (vids.length) uploadClips(vids); else toast('Chỉ nhận file video.', true);
+    };
     $('#ed-preview').onclick = () => startRender(true);
     $('#ed-export').onclick = () => startRender(false);
     document.onkeydown = onKey;
@@ -290,7 +336,7 @@
     if (!x) {
       x = document.createElement('video'); x.id = 'pvx'; x.playsInline = true; x.preload = 'auto';
       const b = document.createElement('div'); b.className = 'xt-badge';
-      b.innerHTML = '🎯 Bản xem thử chính xác <button class="small" title="Quay về xem nhanh để sửa">✕</button>';
+      b.innerHTML = '🎯 Bản chính xác <button class="small" title="Quay về xem nhanh để sửa">✕</button>';
       b.querySelector('button').onclick = () => exitExact();
       st.append(x, b);
     }
@@ -551,6 +597,7 @@
     updatePlayhead();
     bindTimeline();
     updUndoBtns();
+    renderHeads(); renderMedia();
   }
   function updatePlayhead() {
     const sk = $('#ed-seek');
@@ -1283,6 +1330,72 @@
     };
   }
 
+  // ---------- Bố cục kiểu trình edit máy tính: tab bên trái ----------
+  const CC_TABS = [['media', '🎞', 'Media'], ['audio', '🎵', 'Âm thanh'], ['text', 'T', 'Chữ'], ['sticker', '★', 'Nhãn dán'], ['cap', '💬', 'Phụ đề'], ['out', '⬆', 'Xuất']];
+  function setTab(k) {
+    if (!CC_TABS.some((x) => x[0] === k)) k = 'media';
+    localStorage.ccTab = k;
+    $$('.cc-tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === k));
+    $$('.cc-pane').forEach((p) => p.classList.toggle('on', p.dataset.pane === k));
+    if (k === 'sticker') renderStkPane();
+  }
+  window.addEventListener('hashchange', () => { if (!/^#edits\/./.test(location.hash)) document.body.classList.remove('cc-mode'); });
+  function renderMedia() {
+    const box = $('#cc-media');
+    if (!box) return;
+    const { segs } = tl();
+    box.innerHTML = segs.map((s) => `
+      <button class="cc-mi${SEL?.type === 'clip' && SEL.id === s.c.id ? ' sel' : ''}" data-mcid="${s.c.id}" title="${esc(s.c.name || '')}">
+        <span class="cc-th" style="background-image:url('${s.c.thumbUrl || ''}')"><em>${s.len.toFixed(1)}s</em></span>
+        <span class="cc-mn">${s.i + 1}. ${esc((s.c.name || 'Clip').replace(/\.[a-z0-9]+$/i, ''))}</span>
+      </button>`).join('') || '<p class="muted small">Chưa có clip.</p>';
+    $$('[data-mcid]', box).forEach((b) => (b.onclick = () => {
+      const s = tl().segs.find((x) => x.c.id === b.dataset.mcid);
+      SEL = { type: 'clip', id: s.c.id }; seek(s.start + 0.001);
+      renderTimeline(); renderInspector(); renderOverlay();
+    }));
+  }
+  function renderTpls() {
+    const box = $('#cc-tpls');
+    if (!box) return;
+    box.innerHTML = Object.entries(PRESETS).map(([k, p]) => {
+      const st = [`font-family:${fontFamily(p.font)},Arial,sans-serif`, `color:${p.color}`];
+      if (p.stroke) st.push(`-webkit-text-stroke:${Math.min(3, p.stroke / 3)}px ${p.strokeColor || '#000'}`, 'paint-order:stroke fill');
+      if (p.box) st.push(`background:${p.boxColor}`, 'padding:0 6px', 'border-radius:3px');
+      return `<button class="cc-tpl" data-preset="${k}"><span style="${st.join(';')}">Aa</span><small>${esc(p.label)}</small></button>`;
+    }).join('');
+    $$('[data-preset]', box).forEach((b) => (b.onclick = () => addText(b.dataset.preset)));
+  }
+  function renderStkPane() {
+    const box = $('#cc-stk');
+    if (!box) return;
+    const own = stickerLib.filter((x) => !x.builtin);
+    box.innerHTML = `
+      <div class="stk-grid cc-sg">${BUILTIN_STICKERS.map((s, i) => `<button class="stk-cell" data-b="${i}" title="${esc(s.label)}">${s.svg.replace('<svg ', '<svg preserveAspectRatio="xMidYMid meet" ')}</button>`).join('')}</div>
+      <div class="row mt"><b class="small">Của bạn</b><div class="spacer"></div><label class="btn small" style="margin:0">＋ Tải lên<input type="file" id="cc-stk-up" accept=".png,.webp,.gif,.jpg,.jpeg" multiple hidden></label></div>
+      <div class="stk-grid cc-sg">${own.map((x) => `<button class="stk-cell" data-f="${esc(x.name)}"><img src="${x.url}" alt=""></button>`).join('') || '<span class="muted small">Chưa có. PNG nền trong suốt hoặc GIF động.</span>'}</div>`;
+    $$('[data-b]', box).forEach((el) => (el.onclick = async () => {
+      try { addSticker(await builtinFile(BUILTIN_STICKERS[+el.dataset.b])); } catch (e) { toast(e.message, true); }
+    }));
+    $$('[data-f]', box).forEach((el) => (el.onclick = () => addSticker(el.dataset.f)));
+    $('#cc-stk-up').onchange = async (e) => {
+      const files = [...e.target.files]; if (!files.length) return;
+      const fd = new FormData(); files.forEach((x) => fd.append('files', x));
+      try { const r = await api('/api/stickers', { method: 'POST', body: fd }); stickerLib = r.list; renderStkPane(); toast('Đã thêm ' + r.added.length + ' nhãn dán'); } catch (er) { toast(er.message, true); }
+    };
+  }
+  function renderHeads() {
+    const box = $('#tl-heads');
+    if (!box) return;
+    const rows = [['tl-v', '🎞', 'Video'], ['tl-t', 'T', 'Chữ'], ['tl-s', '★', 'Nhãn dán'], ['tl-c', '💬', 'Phụ đề'], ['tl-m', '🎵', 'Nhạc']];
+    box.innerHTML = rows.filter(([id]) => document.getElementById(id)).map(([id, ic, l]) => {
+      const el = document.getElementById(id);
+      return `<div style="height:${el.offsetHeight}px;margin-top:${getComputedStyle(el).marginTop}"><i>${ic}</i>${l}</div>`;
+    }).join('');
+    box.style.paddingTop = ($('#tl-ruler')?.offsetHeight || 22) + 'px';
+    const zr = $('#ed-zoom'); if (zr) zr.value = Math.log2(zoom).toFixed(2);
+  }
+
   // ---------- Phụ đề ----------
   let CAPENG = null;   // { gemini, whisper: {python, installed}, styles }
   const capWords = () => E.captions?.words || [];
@@ -1629,6 +1742,7 @@
     };
   }
   async function startRender(preview) {
+    if (!preview) setTab('out');
     if (!E.clips.length) return toast('Chưa có clip nào.', true);
     stop();
     try {
