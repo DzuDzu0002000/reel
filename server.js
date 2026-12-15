@@ -3,7 +3,9 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import express from 'express';
 import multer from 'multer';
-import { getDb, save, id, now, nextPostCode, publicSettings, ROOT, DATA_DIR, MEDIA_DIR, POSTS_DIR, MUSIC_DIR, TEMPLATES_DIR, KITS_DIR } from './lib/store.js';
+import { getDb, save, id, now, nextPostCode, publicSettings, ROOT, DATA_DIR, MEDIA_DIR, POSTS_DIR, MUSIC_DIR, TEMPLATES_DIR, KITS_DIR, EDITS_DIR, FONTS_DIR, STICKERS_DIR } from './lib/store.js';
+import * as editor from './lib/editor.js';
+import * as captions from './lib/captions.js';
 import * as ai from './lib/ai.js';
 import { assemble, probe, compressForAnalysis, extractFrame, detectCuts, buildSegments, cutClip } from './lib/video.js';
 import { parseCsv, guessColumns, mapRows } from './lib/report.js';
@@ -884,6 +886,451 @@ app.delete('/api/kits/:id', h((req, res) => {
   const k = findKit(req.params.id);
   fs.rmSync(kitDir(k), { recursive: true, force: true });
   db().kits = db().kits.filter((x) => x.id !== k.id); save();
+  res.json({ ok: true });
+}));
+
+// ---------- Edit video: cắt, tốc độ, chuyển cảnh theo nhạc, chèn chữ ----------
+const editDir = (e, ...sub) => path.join(EDITS_DIR, e.id, ...sub);
+const findEdit = (eid) => findOr404(db().edits, eid, 'dự án edit');
+const editJobs = new Map(); // id dự án → { running, phase, pct, error, preview }
+const editUpload = multer({
+  storage: multer.diskStorage({
+    destination: (req, _f, cb) => { const d = path.join(EDITS_DIR, req.params.id, 'clips'); fs.mkdirSync(d, { recursive: true }); cb(null, d); },
+    filename: (_r, f, cb) => cb(null, id() + path.extname(f.originalname).toLowerCase()),
+  }),
+  limits: { fileSize: 1024 * 1024 * 1024 },
+  fileFilter: (_r, f, cb) => cb(null, /^video\//.test(f.mimetype) || /\.(mp4|mov|webm|mkv|m4v)$/i.test(f.originalname)),
+});
+const fontUpload = multer({
+  storage: multer.diskStorage({ destination: FONTS_DIR, filename: (_r, f, cb) => cb(null, f.originalname.replace(/[^\w.\-]/g, '_')) }),
+  limits: { fileSize: 30 * 1024 * 1024 },
+  fileFilter: (_r, f, cb) => cb(null, /\.(ttf|otf)$/i.test(f.originalname)),
+});
+
+const editView = (e) => ({
+  ...e,
+  clips: e.clips.map((c) => ({ ...c, url: fileUrl(c.file), thumbUrl: fileUrl(c.thumb) })),
+  musicUrl: e.music?.file ? '/files/music/' + encodeURIComponent(e.music.file) : null,
+  finalUrl: fileUrl(e.finalVideo), previewUrl: fileUrl(e.previewVideo),
+  total: editor.timeline(e).total,
+  job: editJobs.get(e.id) || null,
+});
+const editSummary = (e) => ({ id: e.id, name: e.name, clipCount: e.clips.length, coverUrl: fileUrl(e.clips[0]?.thumb), finalUrl: fileUrl(e.finalVideo), total: editor.timeline(e).total, updatedAt: e.updatedAt });
+
+async function addEditClip(e, file, name) {
+  const info = await editor.probeClip(file);
+  if (!info.duration) throw fail(`Không đọc được video "${name}".`);
+  const c = { id: id(), file: rel(file), name, ...info, thumb: '', in: 0, out: +info.duration.toFixed(3), speed: 1, transition: 'cut', transitionDur: 0.3 };
+  // Bộ thương hiệu: clip mới tự theo chuyển cảnh & màu mặc định
+  const br = getBrand();
+  if (br.applyOnNew && br.transition) { c.transition = br.transition; c.transitionDur = br.transitionDur || 0.5; }
+  if (br.applyOnNew && br.filter && br.filter !== 'none') c.filter = br.filter;
+  try {
+    fs.mkdirSync(editDir(e, 'thumbs'), { recursive: true });
+    c.thumb = rel(await editor.thumbnail(file, Math.min(0.5, info.duration / 2), editDir(e, 'thumbs', c.id + '.jpg')));
+  } catch { /* không có ảnh nhỏ cũng được */ }
+  e.clips.push(c);
+  return c;
+}
+
+app.get('/api/fonts', (_req, res) => res.json(editor.listFonts(FONTS_DIR).map(({ id: fid, name, user }) => ({ id: fid, name, user: !!user, url: '/api/fonts/file?id=' + encodeURIComponent(fid) }))));
+app.get('/api/fonts/file', h((req, res) => {
+  const f = editor.listFonts(FONTS_DIR).find((x) => x.id === req.query.id);
+  if (!f) throw fail('Không có phông này.', 404);
+  res.sendFile(f.path);
+}));
+app.post('/api/fonts', fontUpload.array('files', 20), (req, res) => res.json({ ok: true, added: (req.files || []).length }));
+
+// ---------- Nhãn dán ----------
+const stickerUpload = multer({
+  storage: multer.diskStorage({
+    destination: STICKERS_DIR,
+    filename: (req, f, cb) => {
+      const key = String(req.query.builtin || '').replace(/[^\w-]/g, '');
+      cb(null, key ? `builtin-${key}.png` : `${id()}-${f.originalname.replace(/[^\w.\-]/g, '_')}`);
+    },
+  }),
+  limits: { fileSize: 20 * 1024 * 1024 },
+  fileFilter: (_r, f, cb) => cb(null, /\.(png|webp|gif|jpe?g)$/i.test(f.originalname)),
+});
+const stickerList = () => fs.readdirSync(STICKERS_DIR).filter((f) => /\.(png|webp|gif|jpe?g)$/i.test(f))
+  .map((name) => ({ name, url: '/files/stickers/' + encodeURIComponent(name), builtin: name.startsWith('builtin-'), animated: /\.gif$/i.test(name), at: fs.statSync(path.join(STICKERS_DIR, name)).mtimeMs }))
+  .sort((a, b) => b.at - a.at);
+app.get('/api/stickers', (_req, res) => res.json(stickerList()));
+app.post('/api/stickers', stickerUpload.array('files', 30), h((req, res) => {
+  if (!(req.files || []).length) throw fail('Chưa chọn ảnh nhãn dán (png, webp, gif, jpg).');
+  res.json({ added: req.files.map((f) => ({ name: f.filename, url: '/files/stickers/' + encodeURIComponent(f.filename) })), list: stickerList() });
+}));
+app.delete('/api/stickers/:name', h((req, res) => {
+  const name = path.basename(req.params.name);
+  try { fs.unlinkSync(path.join(STICKERS_DIR, name)); } catch { /* đã xóa */ }
+  res.json(stickerList());
+}));
+
+// ---------- Tách nhạc từ video ----------
+const extractUpload = multer({
+  storage: multer.diskStorage({ destination: MUSIC_DIR, filename: (_r, f, cb) => cb(null, '_tmp-' + id() + path.extname(f.originalname).toLowerCase()) }),
+  limits: { fileSize: 1024 * 1024 * 1024 },
+  fileFilter: (_r, f, cb) => cb(null, /^video\//.test(f.mimetype) || /\.(mp4|mov|webm|mkv|m4v)$/i.test(f.originalname)),
+});
+const musicName = (base) => {
+  const clean = (slug(base) || 'nhac').slice(0, 40);
+  let name = clean + '.mp3', n = 2;
+  while (fs.existsSync(path.join(MUSIC_DIR, name))) name = `${clean}-${n++}.mp3`;
+  return name;
+};
+app.post('/api/music/extract', extractUpload.single('video'), h(async (req, res) => {
+  if (!req.file) throw fail('Chưa chọn video (mp4, mov, webm).');
+  const name = musicName(req.body.name || path.basename(req.file.originalname, path.extname(req.file.originalname)));
+  try {
+    const r = await editor.extractAudio(req.file.path, path.join(MUSIC_DIR, name), { start: +req.body.start || 0, end: +req.body.end || 0 });
+    res.json({ file: name, duration: r.duration });
+  } finally { try { fs.unlinkSync(req.file.path); } catch { /* đã xóa */ } }
+}));
+app.post('/api/edits/:id/clips/:cid/extract-audio', h(async (req, res) => {
+  const e = findEdit(req.params.id);
+  const c = findOr404(e.clips, req.params.cid, 'clip');
+  const name = musicName(path.basename(c.name || 'clip', path.extname(c.name || '')) + '-tieng');
+  const r = await editor.extractAudio(abs(c.file), path.join(MUSIC_DIR, name));
+  res.json({ file: name, duration: r.duration });
+}));
+
+// ---------- Phụ đề ----------
+function cleanCaptions(c, old = {}) {
+  const base = captions.defaultCaptions();
+  const st = { ...base.style, ...(old.style || {}), ...(c.style || {}) };
+  const style = {
+    preset: captions.CAPTION_STYLES[st.preset] ? st.preset : 'karaoke',
+    mode: ['line', 'word', 'plain'].includes(st.mode) ? st.mode : 'line',
+    font: String(st.font || 'sys:arialbd.ttf'), size: editor.clamp(+st.size || 64, 20, 200), y: editor.clamp(+st.y || 0.72, 0.05, 0.95),
+    color: /^#[0-9a-f]{6}$/i.test(st.color) ? st.color : '#ffffff', highlight: /^#[0-9a-f]{6}$/i.test(st.highlight) ? st.highlight : '#ffe14d',
+    stroke: editor.clamp(+st.stroke || 0, 0, 16), box: !!st.box, upper: !!st.upper, maxChars: editor.clamp(Math.round(+st.maxChars) || 26, 8, 60),
+  };
+  const words = Array.isArray(c.words) ? c.words : (old.words || []);
+  return {
+    enabled: c.enabled ?? old.enabled ?? true, source: String(c.source ?? old.source ?? ''), style,
+    words: words.slice(0, 5000).filter((w) => w && String(w.w || '').trim() && Number.isFinite(+w.s) && Number.isFinite(+w.e))
+      .map((w) => ({ w: String(w.w).trim().slice(0, 60), s: +(+w.s).toFixed(3), e: +Math.max(+w.e, +w.s + 0.03).toFixed(3), ...(w.key ? { key: true } : {}) }))
+      .sort((a, b) => a.s - b.s),
+  };
+}
+app.get('/api/captions/engines', h(async (_req, res) => {
+  const s = db().settings;
+  res.json({ gemini: !!(s.apiKey || (s.provider === 'vertex' && s.vertexProject)), whisper: await captions.whisperStatus(), styles: captions.CAPTION_STYLES });
+}));
+// Tạo phụ đề tự động. source: 'clips' (tiếng trong các clip) hoặc 'music' (file nhạc nền / giọng đọc đang chọn)
+app.post('/api/edits/:id/captions/auto', h(async (req, res) => {
+  const e = findEdit(req.params.id);
+  const engine = req.body.engine === 'whisper' ? 'whisper' : 'gemini';
+  const lang = /^[a-z]{2,4}$|^auto$/.test(req.body.lang || '') ? req.body.lang : 'vi';
+  const model = ['tiny', 'base', 'small', 'medium', 'large-v3'].includes(req.body.model) ? req.body.model : 'small';
+  const tmp = editDir(e, '_stt');
+  fs.rmSync(tmp, { recursive: true, force: true });
+  fs.mkdirSync(tmp, { recursive: true });
+  const { segs, total } = editor.timeline(e);
+  // Các đoạn tiếng cần nghe + cách đổi thời gian của đoạn đó ra thời gian video
+  const parts = [];
+  if (req.body.source === 'music') {
+    if (!e.music?.file) throw fail('Chưa chọn nhạc nền / giọng đọc.');
+    const off = +e.music.offset || 0;
+    parts.push({ src: path.join(MUSIC_DIR, e.music.file), start: off, dur: total, speed: 1, map: (t) => t });
+  } else {
+    for (const s of segs) {
+      if (!s.clip.hasAudio || s.clip.reverse) continue;
+      parts.push({ src: abs(s.clip.file), start: s.in, dur: s.out - s.in, speed: s.speed, map: (t) => s.start + t });
+    }
+    if (!parts.length) throw fail('Các clip không có tiếng nói (hoặc đang để tua ngược). Thử nguồn "Nhạc nền / giọng đọc", hoặc nhập file .srt.');
+  }
+  if (engine === 'whisper' && !(await captions.whisperStatus()).installed) {
+    throw fail('Máy chưa cài Whisper. Mở PowerShell và chạy: pip install faster-whisper  (cần Python 3.9 trở lên), rồi thử lại.');
+  }
+  const words = [];
+  try {
+    for (const [i, pt] of parts.entries()) {
+      const f = await editor.extractSpeech(pt.src, path.join(tmp, `p${i}.mp3`), pt);
+      const got = engine === 'whisper'
+        ? await captions.transcribeWhisper(f, { lang, model })
+        : await ai.transcribeWords(f, { lang, duration: pt.dur / pt.speed });
+      for (const w of got) {
+        const s0 = pt.map(w.s), e0 = pt.map(w.e);
+        if (s0 < total && e0 > 0) words.push({ w: w.w, s: Math.max(0, s0), e: Math.min(total, e0) });
+      }
+    }
+  } catch (err) {
+    throw fail((engine === 'gemini' && ai.friendlyError(err)) || err.message);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+  if (!words.length) throw fail('Không nghe được lời nói nào.');
+  e.captions = cleanCaptions({ words, source: engine, enabled: true }, e.captions || captions.defaultCaptions());
+  e.updatedAt = now(); save();
+  res.json(editView(e));
+}));
+app.post('/api/edits/:id/captions/srt', h((req, res) => {
+  const e = findEdit(req.params.id);
+  const words = captions.parseSrt(String(req.body.srt || ''));
+  if (!words.length) throw fail('File .srt trống hoặc sai định dạng.');
+  const shift = +req.body.shift || 0;
+  e.captions = cleanCaptions({ words: words.map((w) => ({ ...w, s: w.s + shift, e: w.e + shift })), source: 'srt', enabled: true }, e.captions || captions.defaultCaptions());
+  e.updatedAt = now(); save();
+  res.json(editView(e));
+}));
+app.get('/api/edits/:id/captions.srt', h((req, res) => {
+  const e = findEdit(req.params.id);
+  res.setHeader('Content-Type', 'application/x-subrip; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="${slug(e.name) || 'phu-de'}.srt"`);
+  res.send(captions.toSrt(e.captions?.words || [], e.captions?.style?.maxChars || 32));
+}));
+
+// ---------- Bộ thương hiệu (dùng chung cho mọi video) ----------
+const BRAND_DEFAULT = {
+  name: '', fontTitle: 'sys:seguibl.ttf', fontBody: 'sys:segoeuib.ttf', primary: '#ffe14d', accent: '#e53935', text: '#ffffff',
+  caption: null, transition: '', transitionDur: 0.6, filter: 'none', logo: null, applyOnNew: false,
+};
+const getBrand = () => ({ ...BRAND_DEFAULT, ...(db().brand || {}) });
+function applyBrand(e, b, { transitions = true, captionsStyle = true, logo = true, filter = true, fonts = false } = {}) {
+  if (captionsStyle && b.caption) e.captions = cleanCaptions({ style: b.caption }, e.captions || captions.defaultCaptions());
+  if (transitions && b.transition) e.clips.forEach((c, i) => { if (i < e.clips.length - 1) { c.transition = b.transition; c.transitionDur = b.transitionDur || 0.6; } });
+  if (filter && b.filter && b.filter !== 'none') e.clips.forEach((c) => (c.filter = b.filter));
+  e.stickers = (e.stickers || []).filter((st) => st.id !== 'brand-logo');
+  if (logo && b.logo?.file && fs.existsSync(path.join(STICKERS_DIR, b.logo.file))) {
+    e.stickers.push({ id: 'brand-logo', file: b.logo.file, full: true, x: b.logo.x ?? 0.85, y: b.logo.y ?? 0.08, w: b.logo.w ?? 0.18, rot: 0, opacity: b.logo.opacity ?? 0.9, flip: false, start: 0, end: 1, anim: 'none' });
+  }
+  if (fonts) {
+    (e.texts || []).forEach((t) => { t.font = (+t.size || 0) >= 80 ? b.fontTitle : b.fontBody; });
+    if (e.captions?.style) e.captions.style.font = b.fontBody;
+  }
+}
+app.get('/api/brand', (_req, res) => res.json(getBrand()));
+app.put('/api/brand', h((req, res) => {
+  const b = req.body || {}, cur = getBrand();
+  const col = (v, d) => (/^#[0-9a-f]{6}$/i.test(v) ? v : d);
+  db().brand = {
+    name: String(b.name ?? cur.name).slice(0, 80),
+    fontTitle: String(b.fontTitle || cur.fontTitle), fontBody: String(b.fontBody || cur.fontBody),
+    primary: col(b.primary, cur.primary), accent: col(b.accent, cur.accent), text: col(b.text, cur.text),
+    caption: b.caption === null ? null : (b.caption ? cleanCaptions({ style: b.caption }).style : cur.caption),
+    transition: b.transition === '' || editor.TRANSITION_KEYS.includes(b.transition) ? (b.transition === 'cut' ? '' : b.transition) : cur.transition,
+    transitionDur: editor.clamp(+(b.transitionDur ?? cur.transitionDur) || 0.6, 0.1, 1.5),
+    filter: editor.FILTER_KEYS.includes(b.filter) ? b.filter : cur.filter,
+    logo: b.logo === null ? null : (b.logo && b.logo.file && !/[\\/]/.test(b.logo.file) ? {
+      file: String(b.logo.file), x: editor.clamp(+(b.logo.x ?? 0.85), 0, 1), y: editor.clamp(+(b.logo.y ?? 0.08), 0, 1),
+      w: editor.clamp(+(b.logo.w ?? 0.18), 0.04, 0.6), opacity: editor.clamp(+(b.logo.opacity ?? 0.9), 0.1, 1),
+    } : cur.logo),
+    applyOnNew: b.applyOnNew ?? cur.applyOnNew,
+  };
+  save();
+  res.json(getBrand());
+}));
+app.post('/api/edits/:id/apply-brand', h((req, res) => {
+  const e = findEdit(req.params.id);
+  applyBrand(e, getBrand(), req.body || {});
+  e.updatedAt = now(); save();
+  res.json(editView(e));
+}));
+
+app.get('/api/edits', (_req, res) => res.json(db().edits.slice().sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || '')).map(editSummary)));
+app.get('/api/edits/:id', h((req, res) => res.json(editView(findEdit(req.params.id)))));
+app.post('/api/edits', h(async (req, res) => {
+  const e = {
+    id: id(), name: (req.body.name || '').trim() || 'Video ' + new Date().toLocaleDateString('vi-VN'),
+    clips: [], texts: [], stickers: [], music: { file: '', offset: 0, volume: 1, bpm: 0, beats: [], beatEvery: 2 },
+    fit: 'crop', keepClipAudio: false, clipVolume: 1, loudness: true, captions: captions.defaultCaptions(), finalVideo: '', previewVideo: '', createdAt: now(), updatedAt: now(),
+  };
+  if (getBrand().applyOnNew) applyBrand(e, getBrand());
+  fs.mkdirSync(editDir(e), { recursive: true });
+  // Lấy luôn các clip đã tải lên ở một dự án "Làm video Flow"
+  if (req.body.kitId) {
+    const k = findKit(req.body.kitId);
+    for (const [i, sc] of k.scenes.entries()) {
+      if (sc.skip || !sc.result || !fs.existsSync(abs(sc.result))) continue;
+      // Chép sang dự án edit để xóa dự án Flow cũng không mất clip
+      fs.mkdirSync(editDir(e, 'clips'), { recursive: true });
+      const copyTo = editDir(e, 'clips', id() + path.extname(sc.result).toLowerCase());
+      fs.copyFileSync(abs(sc.result), copyTo);
+      await addEditClip(e, copyTo, sc.resultName || `canh-${nn(i)}.mp4`);
+    }
+    if (!req.body.name) e.name = k.name || e.name;
+  }
+  db().edits.push(e); save();
+  res.json(editView(e));
+}));
+app.post('/api/edits/:id/clips', (req, res, next) => (db().edits.some((x) => x.id === req.params.id) ? next() : res.status(404).json({ error: 'Không tìm thấy dự án edit.' })), editUpload.array('clips', 30), h(async (req, res) => {
+  const e = findEdit(req.params.id);
+  const files = (req.files || []).slice().sort((a, b) => a.originalname.localeCompare(b.originalname, undefined, { numeric: true }));
+  if (!files.length) throw fail('Chưa chọn video nào (mp4, mov, webm).');
+  for (const f of files) {
+    try { await addEditClip(e, f.path, f.originalname); } catch (err) { rmRel(rel(f.path)); throw err; }
+  }
+  e.updatedAt = now(); save();
+  res.json(editView(e));
+}));
+app.delete('/api/edits/:id/clips/:cid', h((req, res) => {
+  const e = findEdit(req.params.id);
+  const c = findOr404(e.clips, req.params.cid, 'clip');
+  // Clip tách ra từ cùng một file thì giữ file lại
+  const shared = e.clips.some((x) => x.id !== c.id && x.file === c.file);
+  if (!shared && abs(c.file).startsWith(editDir(e))) rmRel(c.file);
+  if (!e.clips.some((x) => x.id !== c.id && x.thumb === c.thumb)) rmRel(c.thumb);
+  e.clips = e.clips.filter((x) => x.id !== c.id);
+  e.updatedAt = now(); save();
+  res.json(editView(e));
+}));
+// Tách 1 clip làm 2 tại giây `at` (tính theo video gốc), để chèn nhiều cảnh ngắn theo nhịp
+app.post('/api/edits/:id/clips/:cid/split', h((req, res) => {
+  const e = findEdit(req.params.id);
+  const c = findOr404(e.clips, req.params.cid, 'clip');
+  const at = +req.body.at;
+  if (!(at > c.in + 0.1 && at < c.out - 0.1)) throw fail('Đặt vạch đỏ vào giữa clip (cách hai đầu ít nhất 0,1 giây) rồi bấm Tách.');
+  const copy = { ...c, id: id(), in: +at.toFixed(3), transition: c.transition, beats: 0 };
+  c.out = +at.toFixed(3); c.transition = 'cut'; c.beats = 0; c.freeze = 0;
+  e.clips.splice(e.clips.indexOf(c) + 1, 0, copy);
+  e.updatedAt = now(); save();
+  res.json(editView(e));
+}));
+// Nhân bản clip (dùng lại một cảnh đẹp)
+app.post('/api/edits/:id/clips/:cid/duplicate', h((req, res) => {
+  const e = findEdit(req.params.id);
+  const c = findOr404(e.clips, req.params.cid, 'clip');
+  e.clips.splice(e.clips.indexOf(c) + 1, 0, { ...c, id: id() });
+  e.updatedAt = now(); save();
+  res.json(editView(e));
+}));
+// Lưu thay đổi từ trình edit (thứ tự clip, cắt, tốc độ, chuyển cảnh, chữ, nhạc)
+app.put('/api/edits/:id', h((req, res) => {
+  const e = findEdit(req.params.id);
+  const b = req.body;
+  if (typeof b.name === 'string') e.name = b.name.trim() || e.name;
+  if (Array.isArray(b.clips)) {
+    const byId = new Map(e.clips.map((c) => [c.id, c]));
+    const next = [];
+    for (const u of b.clips) {
+      const c = byId.get(u.id);
+      if (!c) continue;
+      if (u.in != null) c.in = editor.clamp(+u.in || 0, 0, c.duration - 0.1);
+      if (u.out != null) c.out = editor.clamp(+u.out || c.duration, c.in + 0.1, c.duration);
+      if (u.speed != null) c.speed = editor.clamp(+u.speed || 1, 0.25, 4);
+      if (u.transition != null) c.transition = editor.TRANSITION_KEYS.includes(u.transition) ? u.transition : 'cut';
+      if (u.transitionDur != null) c.transitionDur = editor.clamp(+u.transitionDur || 0.3, 0.1, 1.5);
+      if (u.filter != null) c.filter = editor.FILTER_KEYS.includes(u.filter) ? u.filter : 'none';
+      if (u.motion != null) c.motion = editor.MOTION_KEYS.includes(u.motion) ? u.motion : 'none';
+      if (u.effect != null) c.effect = editor.EFFECT_KEYS.includes(u.effect) ? u.effect : 'none';
+      if (u.reverse != null) c.reverse = !!u.reverse;
+      if (u.freeze != null) c.freeze = editor.clamp(+u.freeze || 0, 0, 5);
+      if (u.adjust && typeof u.adjust === 'object') {
+        c.adjust = Object.fromEntries(['bright', 'contrast', 'sat', 'temp', 'vignette']
+          .map((k) => [k, editor.clamp(Math.round(+u.adjust[k] || 0), k === 'vignette' ? 0 : -100, 100)]));
+      }
+      if (u.beats != null) c.beats = editor.clamp(Math.round(+u.beats) || 0, 0, 64);
+      next.push(c); byId.delete(u.id);
+    }
+    e.clips = [...next, ...byId.values()];
+  }
+  if (Array.isArray(b.texts)) {
+    e.texts = b.texts.slice(0, 50).map((t) => ({
+      id: t.id || id(), text: String(t.text || '').slice(0, 300), font: t.font || 'sys:arialbd.ttf',
+      size: editor.clamp(+t.size || 72, 12, 400), color: t.color || '#ffffff', stroke: editor.clamp(+t.stroke || 0, 0, 30), strokeColor: t.strokeColor || '#000000',
+      box: !!t.box, boxColor: t.boxColor || '#000000', boxOpacity: editor.clamp(+(t.boxOpacity ?? 0.55), 0, 1), shadow: !!t.shadow,
+      x: editor.clamp(+(t.x ?? 0.5), 0, 1), y: editor.clamp(+(t.y ?? 0.5), 0, 1),
+      start: Math.max(0, +t.start || 0), end: Math.max(0.1, +t.end || 2), anim: ['none', 'fade', 'pop'].includes(t.anim) ? t.anim : 'fade',
+    }));
+  }
+  if (Array.isArray(b.stickers)) {
+    e.stickers = b.stickers.slice(0, 60).filter((st) => st.file && !/[\\/]/.test(st.file)).map((st) => ({
+      id: st.id || id(), file: String(st.file), x: editor.clamp(+(st.x ?? 0.5), -0.2, 1.2), y: editor.clamp(+(st.y ?? 0.5), -0.2, 1.2),
+      w: editor.clamp(+st.w || 0.3, 0.03, 1.5), rot: editor.clamp(+st.rot || 0, -180, 180), opacity: editor.clamp(+(st.opacity ?? 1), 0.05, 1),
+      flip: !!st.flip, full: !!st.full, start: Math.max(0, +st.start || 0), end: Math.max(0.1, +st.end || 2),
+      anim: ['none', 'fade', 'pop', 'bounce', 'shake'].includes(st.anim) ? st.anim : 'pop',
+    }));
+  }
+  if (b.music && typeof b.music === 'object') {
+    const m = { ...e.music, ...b.music };
+    m.offset = Math.max(0, +m.offset || 0); m.volume = editor.clamp(+(m.volume ?? 1), 0, 2);
+    m.beats = Array.isArray(m.beats) ? m.beats.slice(0, 5000).map(Number).filter(Number.isFinite) : [];
+    if (m.file && !fs.existsSync(path.join(MUSIC_DIR, m.file))) m.file = '';
+    e.music = m;
+  }
+  if (['crop', 'blur'].includes(b.fit)) e.fit = b.fit;
+  if (b.keepClipAudio != null) e.keepClipAudio = !!b.keepClipAudio;
+  if (b.loudness != null) e.loudness = !!b.loudness;
+  if (b.captions && typeof b.captions === 'object') e.captions = cleanCaptions(b.captions, e.captions);
+  if (b.clipVolume != null) e.clipVolume = editor.clamp(+b.clipVolume, 0, 2);
+  e.updatedAt = now(); save();
+  res.json(editView(e));
+}));
+// Xem thử nhanh một chuyển cảnh: chỉ render ~1,2 giây cuối clip này + ~1,2 giây đầu clip sau, khung nhỏ
+let trPreviewBusy = false;
+app.post('/api/edits/:id/preview-transition', h(async (req, res) => {
+  const e = findEdit(req.params.id);
+  const i = e.clips.findIndex((c) => c.id === req.body.cid);
+  if (i < 0 || i >= e.clips.length - 1) throw fail('Chọn một clip có clip đứng sau.');
+  if (trPreviewBusy) throw fail('Đang tạo bản xem thử khác, đợi chút.');
+  const tr = editor.TRANSITION_KEYS.includes(req.body.transition) ? req.body.transition : e.clips[i].transition;
+  const dur = editor.clamp(+(req.body.transitionDur ?? e.clips[i].transitionDur) || 0.3, 0.1, 1.5);
+  const a = { ...e.clips[i], transition: tr, transitionDur: dur, freeze: 0 }, b = { ...e.clips[i + 1], transition: 'cut', freeze: 0 };
+  const span = Math.max(1.2, dur + 0.6);
+  a.in = Math.max(a.in, a.out - span * (a.speed || 1));
+  b.out = Math.min(b.out, b.in + span * (b.speed || 1));
+  const workDir = editDir(e, '_tr');
+  fs.mkdirSync(workDir, { recursive: true });
+  const out = editDir(e, 'xem-chuyen-canh.mp4');
+  trPreviewBusy = true;
+  try {
+    await editor.renderEdit({ ...e, clips: [a, b], texts: [], stickers: [], music: { ...e.music, file: '' } },
+      { workDir, outFile: out, abs, fontsDir: FONTS_DIR, stickersDir: STICKERS_DIR, preview: true, size: [360, 640] });
+  } finally { trPreviewBusy = false; }
+  res.json({ url: fileUrl(rel(out)) + '?v=' + Date.now(), transition: tr });
+}));
+
+// Render chạy nền; giao diện hỏi tiến độ qua /job
+app.post('/api/edits/:id/render', h((req, res) => {
+  const e = findEdit(req.params.id);
+  if (editJobs.get(e.id)?.running) throw fail('Đang render rồi, đợi xong đã.');
+  if (!e.clips.length) throw fail('Chưa có clip nào.');
+  const preview = !!req.body.preview;
+  const job = { running: true, phase: 'Bắt đầu', pct: 0, error: '', preview };
+  editJobs.set(e.id, job);
+  const out = editDir(e, preview ? 'xem-nhanh.mp4' : `${slug(e.name) || 'video'}.mp4`);
+  editor.renderEdit(e, {
+    workDir: editDir(e), outFile: out, abs, fontsDir: FONTS_DIR, stickersDir: STICKERS_DIR, preview,
+    musicFile: e.music?.file ? path.join(MUSIC_DIR, e.music.file) : '',
+    onProgress: (p) => Object.assign(job, p),
+  }).then(() => {
+    if (preview) e.previewVideo = rel(out); else e.finalVideo = rel(out);
+    e.renderedAt = now(); save();
+    Object.assign(job, { running: false, pct: 100, phase: 'Xong' });
+  }).catch((err) => {
+    console.error(err);
+    Object.assign(job, { running: false, error: err.message || String(err) });
+  });
+  res.json({ ok: true });
+}));
+app.get('/api/edits/:id/job', h((req, res) => {
+  const e = findEdit(req.params.id);
+  res.json({ job: editJobs.get(e.id) || null, finalUrl: fileUrl(e.finalVideo), previewUrl: fileUrl(e.previewVideo), renderedAt: e.renderedAt || '' });
+}));
+// Gắn video đã xuất vào một bài đăng
+app.post('/api/edits/:id/attach-post', h((req, res) => {
+  const e = findEdit(req.params.id);
+  const p = findOr404(db().posts, req.body.postId, 'bài');
+  if (!e.finalVideo) throw fail('Xuất video trước đã.');
+  const out = path.join(postDir(p), `${p.code}.mp4`);
+  fs.copyFileSync(abs(e.finalVideo), out);
+  p.finalVideo = rel(out);
+  if (p.status === 'draft') p.status = 'ready';
+  save();
+  res.json({ ok: true, code: p.code });
+}));
+app.post('/api/edits/:id/open-folder', h((req, res) => {
+  const e = findEdit(req.params.id);
+  if (process.platform === 'win32') spawn('explorer.exe', [editDir(e)], { detached: true }).unref();
+  res.json({ dir: editDir(e) });
+}));
+app.delete('/api/edits/:id', h((req, res) => {
+  const e = findEdit(req.params.id);
+  if (editJobs.get(e.id)?.running) throw fail('Đang render, đợi xong rồi xóa.');
+  fs.rmSync(editDir(e), { recursive: true, force: true });
+  db().edits = db().edits.filter((x) => x.id !== e.id); save();
   res.json({ ok: true });
 }));
 

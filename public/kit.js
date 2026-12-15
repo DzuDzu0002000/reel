@@ -124,6 +124,7 @@ async function kitDetail(kid) {
         ${done < active.length ? '<label class="chk"><input type="checkbox" id="kd-partial"> Ghép phần đã có (bỏ qua cảnh thiếu)</label>' : ''}
         <div class="spacer"></div>
         <button class="primary" id="kd-render" ${done ? '' : 'disabled'}>🎬 Ghép video</button>
+        <button id="kd-edit" ${done ? '' : 'disabled'} title="Đưa các clip sang trình Edit video để khớp nhạc, chèn chữ">✂️ Edit theo nhạc</button>
       </div>
       ${K.finalUrl ? `<div class="kit-final mt"><video src="${esc(K.finalUrl)}?t=${Date.now()}" controls preload="metadata"></video>
         <div><p><b>✓ Đã ghép xong</b></p><a class="btn primary" href="${esc(K.finalUrl)}" download>⬇ Tải video</a> <button id="kd-folder2">📂 Mở thư mục</button></div></div>` : ''}
@@ -207,6 +208,10 @@ function bindKit() {
     toast('Đã xuất gói vào thư mục:\n' + r.dir);
   };
   $('#kd-bulk').onchange = (e) => uploadResults(e.target.files, null);
+  $('#kd-edit').onclick = () => busy('Đang chuyển clip sang trình edit…', async () => {
+    const e = await api('/api/edits', { method: 'POST', body: { kitId: K.id } });
+    location.hash = 'edits/' + e.id;
+  });
   $('#kd-render').onclick = async () => {
     const r = await busy('Đang ghép video…', () => api(`/api/kits/${K.id}/render`, { method: 'POST', body: {
       musicFile: $('#kd-music').value, keepClipAudio: $('#kd-audio').checked, trimToScene: $('#kd-trim').checked, allowMissing: !!$('#kd-partial')?.checked,

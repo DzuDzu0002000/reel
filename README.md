@@ -34,7 +34,33 @@ Mục **🎥 Làm video Flow**: dùng khi không muốn trả tiền API tạo �
 1. **Tạo dự án**: chọn một video mẫu đã có, hoặc tải video mới lên. Tool **tách cảnh ngay trên máy** bằng ffmpeg (tìm chỗ chuyển cảnh, gộp cảnh quá ngắn, chia cảnh dài hơn 8 giây). Chọn *Ít cảnh / Vừa / Nhiều cảnh*; có thể chia đôi, gộp, bỏ qua từng cảnh.
 2. **Nhân vật & sản phẩm**: chọn nhân vật (chỉ cần tải ảnh lên ở mục Nhân vật) và sản phẩm. Chọn trang phục như video mẫu / như ảnh nhân vật / là sản phẩm. Mỗi cảnh có **prompt tiếng Anh** viết sẵn cho Flow (thay người trong video bằng nhân vật của bạn, giữ động tác và góc máy), sửa tay được; ô "Động tác" để mô tả riêng từng cảnh.
 3. **📦 Xuất gói cho Flow**: chép vào một thư mục `canh-01.mp4…`, ảnh nhân vật, ảnh sản phẩm và `prompts.txt`. Trên Google Flow: đính kèm clip cảnh + ảnh, dán prompt, tạo, tải clip về.
-4. **Ghép video**: tải các clip từ Flow lên từng cảnh, hoặc tải nhiều clip một lúc (xếp theo tên file canh-01, canh-02…). Bấm **🎬 Ghép video**: mỗi clip được cắt cho bằng độ dài cảnh mẫu (giữ nhịp video mẫu), thêm nhạc nền nếu muốn, xuất mp4 9:16 trong `data/kits/…`.
+4. **Ghép video**: tải các clip từ Flow lên từng cảnh, hoặc tải nhiều clip một lúc (xếp theo tên file canh-01, canh-02…). Bấm **🎬 Ghép video**: mỗi clip được cắt cho bằng độ dài cảnh mẫu (giữ nhịp video mẫu), thêm nhạc nền nếu muốn, xuất mp4 9:16 trong `data/kits/…`. Muốn chỉnh kỹ theo nhạc thì bấm **✂️ Edit theo nhạc**.
+
+### Edit video theo nhạc (mục ✂️ Edit video)
+Chạy trên máy bằng ffmpeg, không tốn tiền API.
+1. **Tạo dự án**: tải các clip đã làm trên Flow lên, hoặc lấy luôn clip của một dự án Làm video Flow.
+2. **Nhạc nền**: chọn hoặc tải nhạc lên (nhớ dùng nhạc được phép dùng). Tool **tự dò nhịp (BPM)** và vẽ vạch nhịp trên dòng thời gian. Kéo dải sóng nhạc để chọn đoạn nhạc bắt đầu, bấm "Bắt đầu đúng nhịp".
+3. **Khớp chuyển cảnh với nhạc**, chọn chuyển cảnh mỗi 1/2/4/8 nhịp:
+   - **🎯 Khớp điểm cắt vào nhịp**: giữ độ dài các clip, chỉ dời điểm cắt vào nhịp gần nhất.
+   - **🥁 Mỗi clip N nhịp**: mỗi clip dài đúng N nhịp, hợp video chuyển cảnh dồn dập. Clip nào quá ngắn sẽ tự được làm chậm lại cho đủ.
+   - Mẹo: dùng **✂ Tách** (phím S) chia mỗi clip 8 giây thành nhiều đoạn ngắn rồi khớp 1–2 nhịp mỗi đoạn.
+4. **Từng clip**: kéo mép clip để cắt đầu/cuối (tự hít vào nhịp), kéo clip để đổi thứ tự, chỉnh **tốc độ 0.25x–4x** (tua nhanh/chậm), chọn hiệu ứng chuyển cảnh (chớp trắng, mờ dần, trượt, phóng to…).
+5. **Chữ** (phím T): các kiểu có sẵn (tiêu đề vàng, chữ nền đỏ, phụ đề, giá sale…), đổi phông, cỡ, màu, viền, nền, bóng đổ, hiệu ứng hiện mờ/bật nảy. Kéo chữ trên khung xem trước để đặt vị trí, kéo khối chữ trên dòng thời gian để đổi thời điểm hiện. Thêm phông riêng (.ttf/.otf, cần có dấu tiếng Việt), ví dụ tải từ Google Fonts. Emoji không vẽ được trong video nên sẽ tự bỏ.
+6. **Chuyển cảnh** (bấm vào clip, mục "Chuyển cảnh sang clip sau"): hơn 70 kiểu chia nhóm. Nhóm 🔥 Hot gồm zoom xuyên, chớp sáng + zoom, vụt trái/phải/lên/xuống, xoay vòng, glitch, rung lắc, nhịp đập. Bấm một kiểu là tool tự render đoạn nối khoảng 2 giây để xem ngay. Có nút 🎲 ngẫu nhiên cho mọi clip.
+7. **Màu & hiệu ứng từng clip**: 12 bộ lọc (Rực rỡ, Điện ảnh, Cổ điển, Đen trắng…), chỉnh sáng / tương phản / bão hòa / nhiệt độ màu / tối góc. Chuyển động máy quay (từ từ phóng to, lia ngang/dọc), hiệu ứng giật zoom hoặc chớp sáng theo nhịp nhạc, rung, glitch, làm mờ. Tua ngược, dừng hình ở cuối clip.
+8. **★ Nhãn dán** (phím N): 24 nhãn dán có sẵn (mũi tên, khoanh đỏ, SALE, -50%, FREESHIP, Link ở bình luận, MUA NGAY…) hoặc tải ảnh PNG/WebP/GIF động của bạn. Kéo để đặt chỗ, kéo chấm xanh để đổi cỡ, chỉnh xoay, lật, độ trong, hiệu ứng bật lên / nhún / lắc.
+9. **🎬 Tách nhạc từ video** (khung Nhạc nền): lấy tiếng của một video bất kỳ thành mp3, có thể chọn đoạn. Nút "🎵 Lấy tiếng làm nhạc" trong khung clip làm việc này với clip đang chọn.
+10. **Xem thử chính xác** render nhanh bản 540×960 có đủ chuyển cảnh và hiệu ứng.
+11. **💬 Phụ đề** (khung bên phải):
+    - Tạo tự động bằng **Gemini** (tốn rất ít phí API) hoặc **Whisper trên máy** (miễn phí; cài một lần bằng `pip install faster-whisper`, lần đầu tải mô hình 0,5–1,5 GB). Nghe từ tiếng trong clip hoặc từ file nhạc nền / giọng đọc.
+    - Hoặc nhập file `.srt`, hoặc tự gõ. Xuất `.srt` để dùng ở CapCut / Premiere.
+    - 4 kiểu: chữ đang đọc đổi màu, hộp đen, từng chữ to kiểu TikTok, đơn giản. Bọc chữ trong `*dấu sao*` để nhấn mạnh (mỗi câu nên nhấn 1 chữ).
+12. **🎨 Bộ thương hiệu** (nút ở trang Edit video): lưu phông, màu, kiểu phụ đề, chuyển cảnh, bộ lọc và logo góc màn hình của fanpage. Trong trình edit bấm **🎨 Áp thương hiệu**, hoặc bật tự áp cho mọi dự án mới.
+13. **Âm lượng**: khi xuất, cả video được cân về -14 LUFS (mức Reels/TikTok hay dùng). Tắt được ở khung Nhạc nền.
+
+Nhóm chuyển cảnh **⚡ Cắt theo đà** (zoom xuyên, zoom lùi, theo đà 4 hướng, lấy nét) dùng thông số của kỹ thuật "cut the curve" trong [HyperFrames](https://github.com/heygen-com/hyperframes) (Apache-2.0): cắt đúng lúc chuyển động nhanh nhất, hai bên cùng hướng và cùng độ nhòe. Cách chia dòng phụ đề học theo [ytb-edit-kit](https://github.com/Mohcen56/ytb-edit-kit) (MIT). **Xuất video** ra file 1080×1920, nằm trong `data/edits/…`; có thể gắn thẳng vào một bài đăng.
+
+Phím tắt: Space phát/dừng · ←/→ lùi/tiến 1 khung (giữ Shift: 1 giây) · S tách clip · T thêm chữ · N chèn nhãn dán · Delete xóa chữ/nhãn dán đang chọn.
 
 ## 4. Quy trình một bài (dùng API)
 1. **Sản phẩm**: thêm tên, giá, % hoa hồng, đặc điểm, link affiliate, và **ảnh gốc rõ nét**.
