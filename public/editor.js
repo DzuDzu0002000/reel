@@ -238,6 +238,8 @@
             <button class="cc-ib" id="ed-split" title="Tách tại vạch đỏ (S)">✂</button>
             <button class="cc-ib" id="tl-dup" title="Nhân đôi (Ctrl+D)">⧉</button>
             <button class="cc-ib" id="tl-del" title="Xóa mục đang chọn (Delete)" disabled>🗑</button>
+            <span class="cc-sep"></span>
+            <button class="cc-auto" id="tl-auto" title="Tự cắt các video theo nhịp nhạc và gắn chuyển cảnh">✨ Tự dựng theo nhạc</button>
             <span class="muted small cc-hint">Chuột phải vào khối để có thêm thao tác · kéo mép clip để cắt</span>
             <div class="spacer"></div>
             <label class="cc-tg" title="Khi kéo, tự hít vào vạch nhịp"><input type="checkbox" id="ed-snap" ${SNAP ? 'checked' : ''}><span>🧲 Hít nhịp</span></label>
@@ -274,6 +276,7 @@
     $('#ed-zout').onclick = () => { zoom = Math.max(0.125, zoom / 1.5); renderTimeline(); };
     $('#ed-zoom').oninput = (e) => { zoom = 2 ** +e.target.value; renderTimeline(); };
     $('#tl-dup').onclick = duplicateSel;
+    $('#tl-auto').onclick = autoEditDialog;
     $$('.cc-tab').forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
     setTab(localStorage.ccTab || 'media');
     renderTpls();
@@ -668,6 +671,11 @@
       window.addEventListener('pointermove', mv);
       window.addEventListener('pointerup', () => window.removeEventListener('pointermove', mv), { once: true });
     };
+    // Thả video / file nhạc xuống hàng Nhạc để lấy nhạc nền
+    const mrow = $('#tl-m');
+    mrow.ondragover = (e) => { if (!isMedia(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; mrow.classList.add('drop-on'); };
+    mrow.ondragleave = (e) => { if (!mrow.contains(e.relatedTarget)) mrow.classList.remove('drop-on'); };
+    mrow.ondrop = (e) => { if (!isMedia(e)) return; e.preventDefault(); mrow.classList.remove('drop-on'); dropOnMusic(e); };
     // Kéo dải nhạc để chọn đoạn nhạc bắt đầu
     $('#tl-m').onpointerdown = (e) => {
       if (!E.music.file) return;
@@ -1767,6 +1775,136 @@
     };
   }
 
+  // ---------- ✨ Tự dựng theo nhạc ----------
+  const AUTO_CURVE = ['zoompunch', 'zoompull', 'curveleft', 'curveright', 'curveup', 'curvedown', 'rackfocus'];
+  const AUTO_MOTION = ['zoomin', 'zoomout', 'panleft', 'panright', 'panup', 'pandown'];
+  function autoSources(which) {
+    const media = E.media || [];
+    if (which === 'timeline') {
+      const files = [...new Set(E.clips.map((c) => c.file))];
+      return files.map((f) => media.find((m) => m.file === f)).filter(Boolean);
+    }
+    return media;
+  }
+  function autoEditDialog() {
+    stopIfPlaying();
+    if (!E.music.file) { setTab('audio'); return toast('Chọn nhạc nền trước: tab 🎵 Âm thanh, hoặc kéo video nhạc thả xuống hàng Nhạc.', true); }
+    if ((E.music.beats || []).length < 4) return toast('Đang dò nhịp nhạc, đợi vài giây rồi bấm lại.', true);
+    const onTl = autoSources('timeline').length, inLib = autoSources('library').length;
+    if (!inLib) { setTab('media'); return toast('Nhập video vào thư viện trước (tab Media).', true); }
+    const songLeft = Math.max(1, (MUSIC?.duration || (E.music.beats.at(-1) + 1)) - (E.music.offset || 0));
+    const o = { source: onTl ? 'timeline' : 'library', beats: '2', length: 'song', trans: 'strong', fx: 'none', motion: true, mute: true, ...(JSON.parse(localStorage.autoEdit || '{}')) };
+    const sel = (id, opts, v) => `<select id="${id}">${opts.map(([k, l]) => `<option value="${k}" ${String(v) === String(k) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+    const d = dialog(`
+      <div class="row"><h3 style="margin:0">✨ Tự dựng theo nhạc</h3><div class="spacer"></div><button class="small" data-x>Đóng</button></div>
+      <p class="muted small">Nhạc ${Math.round(E.music.bpm || 0)} BPM, còn ${fmt(songLeft)} từ điểm bắt đầu. Tool cắt các video thành nhiều đoạn ngắn đúng nhịp, xếp xen kẽ cho kín độ dài, rồi gắn chuyển cảnh. Dòng thời gian hiện tại sẽ được thay; bấm Ctrl+Z để quay lại.</p>
+      <div class="grid g2 mt">
+        <label>Lấy cảnh từ${sel('ae-src', [['timeline', `${onTl} video đang ở dòng thời gian`], ['library', `Cả ${inLib} video trong thư viện`]].filter(([k]) => k === 'library' || onTl), o.source)}</label>
+        <label>Độ dài video${sel('ae-len', [['song', `Hết bài (${fmt(songLeft).replace(/\.\d$/, '')})`], ['15', '15 giây'], ['30', '30 giây'], ['45', '45 giây'], ['60', '60 giây']], o.length)}</label>
+        <label>Mỗi cảnh dài${sel('ae-beats', [['1', '1 nhịp (rất dồn dập)'], ['2', '2 nhịp (nhanh)'], ['mix', '2-2-1-1 (nhanh, có nhấn)'], ['4', '4 nhịp (vừa)'], ['8', '8 nhịp (chậm)']], o.beats)}</label>
+        <label>Chuyển cảnh${sel('ae-trans', [['strong', 'Cắt theo đà ở nhịp mạnh (khuyên dùng)'], ['all', 'Cắt theo đà ở mọi cảnh'], ['hot', 'Hỗn hợp nổi bật ở nhịp mạnh'], ['none', 'Không, cắt thẳng theo nhịp']], o.trans)}</label>
+        <label>Hiệu ứng theo nhịp${sel('ae-fx', [['none', 'Không'], ['zoombeat', 'Nảy zoom mỗi nhịp'], ['flashbeat', 'Nháy sáng mỗi nhịp'], ['some', 'Thỉnh thoảng nảy zoom']], o.fx)}</label>
+        <span></span>
+      </div>
+      <label class="row" style="gap:6px"><input type="checkbox" id="ae-motion" ${o.motion ? 'checked' : ''} style="width:auto"> Thêm chuyển động máy nhẹ (zoom, lia) cho từng cảnh</label>
+      <label class="row" style="gap:6px"><input type="checkbox" id="ae-mute" ${o.mute ? 'checked' : ''} style="width:auto"> Tắt tiếng gốc của clip, chỉ để nhạc</label>
+      <p class="muted small" id="ae-info"></p>
+      <div class="row mt"><div class="spacer"></div><button data-x>Hủy</button><button class="primary" id="ae-go">✨ Dựng</button></div>`, (dl) => { dl.style.width = 'min(640px, 94vw)'; });
+    const read = () => ({ source: d.querySelector('#ae-src').value, length: d.querySelector('#ae-len').value, beats: d.querySelector('#ae-beats').value, trans: d.querySelector('#ae-trans').value, fx: d.querySelector('#ae-fx').value, motion: d.querySelector('#ae-motion').checked, mute: d.querySelector('#ae-mute').checked });
+    const info = () => { const plan = autoPlan(read()); d.querySelector('#ae-info').textContent = plan.length ? `≈ ${plan.length} cảnh, video dài ${fmt(plan.total)}.` : ''; };
+    d.querySelectorAll('select, input').forEach((x) => (x.onchange = info));
+    info();
+    d.querySelectorAll('[data-x]').forEach((b) => (b.onclick = () => d.close()));
+    d.querySelector('#ae-go').onclick = async () => {
+      const opt = read();
+      localStorage.autoEdit = JSON.stringify(opt);
+      d.close();
+      await autoEdit(opt);
+    };
+  }
+  // Lên danh sách đoạn cắt (chưa gửi đi)
+  function autoPlan(o) {
+    const srcs = autoSources(o.source).map((m) => ({ m, cur: 0 }));
+    if (!srcs.length) return [];
+    const b = relBeats().filter((x) => x >= -0.001);
+    if (b.length < 2) return [];
+    // Bắt đầu đúng nhịp đầu tiên
+    const t0 = b[0];
+    const period = (b[b.length - 1] - b[0]) / (b.length - 1);
+    const at = (i) => (i < b.length ? b[i] : b[b.length - 1] + (i - b.length + 1) * period) - t0;
+    const songLeft = Math.max(1, (MUSIC?.duration || (E.music.beats.at(-1) + period)) - (E.music.offset || 0) - t0);
+    const L = o.length === 'song' ? songLeft : Math.min(+o.length, songLeft);
+    const pattern = o.beats === 'mix' ? [2, 2, 1, 1] : [+o.beats || 2];
+    const out = [];
+    let i = 0, n = 0, lastTr = '', lastMo = '';
+    while (at(i) < L - 0.25 && out.length < 400) {
+      const k = pattern[n % pattern.length];
+      const a = at(i), z = Math.min(at(i + k), L), dur = z - a;
+      if (dur < 0.12) break;
+      const s = srcs[n % srcs.length];
+      const avail = s.m.duration;
+      const sp = dur > avail ? clamp(avail / dur, 0.25, 1) : 1;
+      const need = dur * sp;
+      if (s.cur + need > avail - 0.05) s.cur = 0;
+      // Chuyển cảnh: ở nhịp mạnh = điểm cắt rơi vào đầu ô nhịp (mỗi 4 nhịp)
+      const strongCut = (i + k) % 4 === 0;
+      let tr = 'cut';
+      const pick = (list) => { let x; do { x = list[Math.floor(Math.random() * list.length)]; } while (list.length > 1 && x === lastTr); lastTr = x; return x; };
+      if (o.trans === 'all' || (o.trans === 'strong' && strongCut)) tr = pick(AUTO_CURVE);
+      else if (o.trans === 'hot' && strongCut) tr = pick(TR_HOT);
+      const trDur = tr === 'cut' ? 0.3 : +Math.min(TR_DUR[tr] || 0.5, dur * 0.6).toFixed(2);
+      let mo = 'none';
+      if (o.motion) { do { mo = AUTO_MOTION[Math.floor(Math.random() * AUTO_MOTION.length)]; } while (mo === lastMo); lastMo = mo; }
+      const fx = o.fx === 'some' ? (n % 4 === 2 ? 'zoombeat' : 'none') : o.fx;
+      out.push({ mediaId: s.m.id, in: r3(s.cur), out: r3(s.cur + need), speed: +sp.toFixed(3), transition: tr, transitionDur: trDur, effect: fx, motion: mo });
+      s.cur += need;
+      i += k; n++;
+    }
+    if (out.length) out[out.length - 1].transition = 'cut';
+    out.total = out.reduce((t, c) => t + (c.out - c.in) / c.speed, 0);
+    return out;
+  }
+  async function autoEdit(o) {
+    const plan = autoPlan(o);
+    if (!plan.length) return toast('Chưa đủ dữ liệu để dựng (cần nhạc đã dò nhịp và ít nhất 1 video).', true);
+    await busy(`Đang dựng ${plan.length} cảnh theo nhạc…`, async () => {
+      // Nhạc vào đúng nhịp đầu tiên, video bắt đầu ngay đó
+      const first = relBeats().find((x) => x >= -0.001) || 0;
+      E.music.offset = r3((E.music.offset || 0) + first);
+      await save(true);
+      const r = await api(`/api/edits/${E.id}/clips/replace`, { method: 'POST', body: { clips: plan, keepClipAudio: !o.mute } });
+      exitSource(); exitExact();
+      E.clips = r.clips; E.media = r.media; E.keepClipAudio = r.keepClipAudio;
+      E.clips.forEach((c) => KNOWN.add(c.id));
+      SEL = null; curSeg = -1; T = 0; zoom = 1;
+      changed(); renderMusic();
+      toast(`Đã dựng ${plan.length} cảnh, dài ${fmt(plan.total)}. Bấm ▶ để xem, "Xem thử chính xác" để xem có chuyển cảnh. Không ưng thì Ctrl+Z hoặc dựng lại (mỗi lần chuyển cảnh sẽ khác).`);
+    });
+  }
+  // Kéo video (thư viện hoặc file) / file nhạc thả xuống hàng Nhạc
+  async function dropOnMusic(e) {
+    const mid = e.dataTransfer.getData('text/mid');
+    const files = [...e.dataTransfer.files];
+    await busy('Đang lấy nhạc…', async () => {
+      let file = '';
+      if (mid) {
+        await save(true);
+        file = (await api(`/api/edits/${E.id}/media/${mid}/extract-audio`, { method: 'POST' })).file;
+      } else if (files[0] && /^audio\//.test(files[0].type)) {
+        const fd = new FormData(); fd.append('files', files[0]);
+        await api('/api/music', { method: 'POST', body: fd });
+        const list = await api('/api/music');
+        file = list.find((x) => x === files[0].name.replace(/[^\w.\-]/g, '_')) || list[list.length - 1];
+      } else if (files[0]) {
+        const fd = new FormData(); fd.append('video', files[0]); fd.append('name', files[0].name.replace(/\.[a-z0-9]+$/i, '') + '-nhac');
+        file = (await api('/api/music/extract', { method: 'POST', body: fd })).file;
+      }
+      if (!file) return;
+      await useMusicFile(file);
+      toast('Đã đặt nhạc nền và đang dò nhịp. Xong thì bấm ✨ Tự dựng theo nhạc.');
+    });
+  }
+
   // ---------- Nhạc & nhịp ----------
   function renderMusic() {
     const box = $('#musicbox');
@@ -1796,11 +1934,13 @@
       </div>
       <p class="muted small">Mẹo: muốn nhiều cảnh ngắn chuyển dồn dập theo nhạc, dùng ✂ Tách để chia mỗi clip 8 giây thành 3–4 đoạn, rồi bấm "Mỗi clip 1 hoặc 2 nhịp".</p>` : ''}
       <hr style="border:none;border-top:1px solid var(--border);margin:12px 0">
+      ${m.file ? `<button class="primary mt" id="m-auto" style="width:100%;justify-content:center">✨ Tự dựng video theo nhạc này</button>` : `<p class="muted small">Mẹo: kéo một video nhạc từ thư viện thả xuống hàng 🎵 Nhạc ở dòng thời gian để lấy nhạc.</p>`}
       <label class="row" style="margin:0;gap:6px" title="Đưa độ to cả video về -14 LUFS, mức Reels/TikTok hay dùng"><input type="checkbox" id="m-loud" ${E.loudness !== false ? 'checked' : ''} style="width:auto"> Cân âm lượng chuẩn Reels (-14 LUFS)</label>
       <label class="row" style="margin:0;gap:6px"><input type="checkbox" id="m-keep" ${E.keepClipAudio ? 'checked' : ''} style="width:auto"> Giữ tiếng gốc của clip</label>
       ${E.keepClipAudio ? `<label>Âm lượng tiếng clip<input type="range" id="m-cvol" min="0" max="1.5" step="0.05" value="${E.clipVolume ?? 1}"></label>` : ''}`;
     $('#m-file').onchange = (e) => { E.music.file = e.target.value; E.music.offset = 0; E.music.beats = []; MUSIC = null; renderMusic(); renderTimeline(); save(); if (E.music.file) loadMusic(true); else { $('#au').removeAttribute('src'); } };
     $('#m-extract').onclick = extractMusicDialog;
+    if ($('#m-auto')) $('#m-auto').onclick = autoEditDialog;
     $('#m-up').onchange = (e) => busy('Đang tải nhạc…', async () => {
       const f = e.target.files[0]; if (!f) return;
       const fd = new FormData(); fd.append('files', f);

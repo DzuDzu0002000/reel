@@ -57,6 +57,7 @@ Chạy trên máy bằng ffmpeg, không tốn tiền API. Trình edit mở toàn
     - 4 kiểu: chữ đang đọc đổi màu, hộp đen, từng chữ to kiểu TikTok, đơn giản. Bọc chữ trong `*dấu sao*` để nhấn mạnh (mỗi câu nên nhấn 1 chữ).
 12. **🎨 Bộ thương hiệu** (nút ở trang Edit video): lưu phông, màu, kiểu phụ đề, chuyển cảnh, bộ lọc và logo góc màn hình của fanpage. Trong trình edit bấm **🎨 Áp thương hiệu**, hoặc bật tự áp cho mọi dự án mới.
 13. **Âm lượng**: khi xuất, cả video được cân về -14 LUFS (mức Reels/TikTok hay dùng). Tắt được ở khung Nhạc nền.
+14. **✨ Tự dựng theo nhạc** (nút trên thanh dòng thời gian, hoặc trong tab Âm thanh): kéo video nhạc từ thư viện thả xuống hàng 🎵 Nhạc để lấy nhạc và dò nhịp, rồi bấm nút. Tool cắt các video thành nhiều đoạn dài 1/2/4/8 nhịp (hoặc 2-2-1-1), lấy lần lượt các đoạn khác nhau của từng video và xếp xen kẽ cho kín bài nhạc hoặc 15/30/45/60 giây, gắn chuyển cảnh "cắt theo đà" ở nhịp mạnh, thêm chuyển động máy nhẹ. Mỗi lần dựng chuyển cảnh lại khác; Ctrl+Z để quay lại.
 
 Nhóm chuyển cảnh **⚡ Cắt theo đà** (zoom xuyên, zoom lùi, theo đà 4 hướng, lấy nét) dùng thông số của kỹ thuật "cut the curve" trong [HyperFrames](https://github.com/heygen-com/hyperframes) (Apache-2.0): cắt đúng lúc chuyển động nhanh nhất, hai bên cùng hướng và cùng độ nhòe. Cách chia dòng phụ đề học theo [ytb-edit-kit](https://github.com/Mohcen56/ytb-edit-kit) (MIT). **Xuất video** ra file 1080×1920, nằm trong `data/edits/…`; có thể gắn thẳng vào một bài đăng.
 

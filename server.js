@@ -1211,6 +1211,40 @@ app.post('/api/edits/:id/clips/from-media', h((req, res) => {
   e.updatedAt = now(); save();
   res.json({ ...editView(e), clipId: c.id });
 }));
+// Tự dựng theo nhạc: thay cả dòng thời gian bằng danh sách đoạn cắt từ thư viện.
+// Clip cũ vào thùng rác để Ctrl+Z khôi phục được.
+app.post('/api/edits/:id/clips/replace', h((req, res) => {
+  const e = findEdit(req.params.id);
+  const list = Array.isArray(req.body.clips) ? req.body.clips.slice(0, 400) : [];
+  if (!list.length) throw fail('Không có đoạn nào để dựng.');
+  const media = mediaOf(e);
+  const next = list.map((u) => {
+    const m = media.find((x) => x.id === u.mediaId);
+    if (!m) throw fail('Có video không còn trong thư viện. Tải lại trang rồi thử lại.');
+    const c = clipFromMedia(m);
+    c.in = editor.clamp(+u.in || 0, 0, Math.max(0, m.duration - 0.1));
+    c.out = editor.clamp(+u.out || m.duration, c.in + 0.1, m.duration);
+    c.speed = editor.clamp(+u.speed || 1, 0.25, 4);
+    if (u.transition != null) c.transition = editor.TRANSITION_KEYS.includes(u.transition) ? u.transition : 'cut';
+    if (u.transitionDur != null) c.transitionDur = editor.clamp(+u.transitionDur || 0.3, 0.1, 1.5);
+    if (u.effect != null) c.effect = editor.EFFECT_KEYS.includes(u.effect) ? u.effect : 'none';
+    if (u.motion != null) c.motion = editor.MOTION_KEYS.includes(u.motion) ? u.motion : 'none';
+    return c;
+  });
+  e.trash = [...(e.trash || []), ...e.clips].slice(-400);
+  e.clips = next;
+  if (req.body.keepClipAudio != null) e.keepClipAudio = !!req.body.keepClipAudio;
+  e.updatedAt = now(); save();
+  res.json(editView(e));
+}));
+// Lấy tiếng của một video trong thư viện làm nhạc nền
+app.post('/api/edits/:id/media/:mid/extract-audio', h(async (req, res) => {
+  const e = findEdit(req.params.id);
+  const m = findOr404(mediaOf(e), req.params.mid, 'video trong thư viện');
+  const name = musicName(path.basename(m.name || 'video', path.extname(m.name || '')) + '-nhac');
+  const r = await editor.extractAudio(abs(m.file), path.join(MUSIC_DIR, name));
+  res.json({ file: name, duration: r.duration });
+}));
 // Bỏ video khỏi thư viện; file chỉ bị xóa khi không clip nào dùng
 app.delete('/api/edits/:id/media/:mid', h((req, res) => {
   const e = findEdit(req.params.id);

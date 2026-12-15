@@ -584,3 +584,8 @@ body.cc-mode { overflow: hidden; background: #0d0d0f; }
 .tl-ins.on { display: block; }
 body.cc-dragging .tl-v { outline: 1px dashed var(--accent); outline-offset: 2px; }
 .xt-badge .primary { background: var(--accent, #2bd4c9) !important; color: #062523 !important; }
+
+/* ---- Tự dựng theo nhạc ---- */
+.cc .cc-auto { background: linear-gradient(90deg, #2bd4c9, #7c5cff); color: #fff; font-weight: 600; padding: 5px 12px; border-radius: 16px; }
+.cc .cc-auto:hover { filter: brightness(1.1); background: linear-gradient(90deg, #2bd4c9, #7c5cff) !important; }
+.tl-m.drop-on { outline: 2px dashed var(--accent); outline-offset: -2px; background: rgba(43,212,201,.08); }
