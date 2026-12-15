@@ -605,3 +605,25 @@ body.cc-dragging .tl-v { outline: 1px dashed var(--accent); outline-offset: 2px;
 .cc-trhead > div { flex: 1; text-align: center; }
 .cc-acc { color: var(--accent); font-weight: 600; }
 #cc-tr .tr-grid { margin-bottom: 6px; }
+
+/* Máy quay: khung zoom trên khung xem + thanh lia máy */
+.fr-box { position: absolute; left: 6px; top: 6px; right: 6px; display: none; flex-direction: column; gap: 4px; pointer-events: none; z-index: 3; }
+.fr-box.on { display: flex; }
+.fr-tools { pointer-events: auto; display: flex; width: fit-content; align-items: center; gap: 4px; background: rgba(0,0,0,.62); border-radius: 999px; padding: 3px 6px; color: #fff; font-size: 12px; }
+.fr-tools button { background: transparent; border: 0; color: #fff; padding: 0 5px; min-height: 22px; cursor: pointer; font-size: 14px; }
+.fr-tools button:hover:not(:disabled) { background: rgba(255,255,255,.15); border-radius: 999px; }
+.fr-tools button:disabled { opacity: .35; cursor: default; }
+.fr-tools b { min-width: 38px; text-align: center; font-variant-numeric: tabular-nums; }
+.fr-hint { display: none; background: rgba(0,0,0,.45); color: rgba(255,255,255,.85); font-size: 10.5px; padding: 2px 8px; border-radius: 999px; width: fit-content; max-width: calc(100% - 4px); }
+.ed-stage:hover .fr-hint { display: block; }
+.ed-stage:has(.fr-box.on) #ov { cursor: grab; }
+.ed-stage.fr-drag #ov { cursor: grabbing; }
+.cc-cam { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 6px; min-height: 30px; }
+.cc-cam .cam-l { color: var(--text-secondary); white-space: nowrap; }
+.cam-btns { display: flex; gap: 3px; flex-wrap: wrap; }
+.cam-b { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; font-size: 12px; min-height: 26px; }
+.cam-b b { font-size: 14px; line-height: 1; }
+.cam-b.on { border-color: #4da3ff; background: rgba(77,163,255,.22); }
+.cam-amt { display: inline-flex; align-items: center; gap: 6px; margin: 0; white-space: nowrap; }
+.cam-amt input { width: 90px; }
+.cam-amt b { min-width: 34px; font-variant-numeric: tabular-nums; }

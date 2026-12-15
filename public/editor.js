@@ -45,6 +45,10 @@
     ['bw', 'Đen trắng', 'grayscale(1) contrast(1.15)'], ['sepia', 'Nâu cũ', 'sepia(1)'], ['pink', 'Hồng ngọt', 'saturate(1.1) hue-rotate(-10deg) brightness(1.03)'],
   ];
   const MOTIONS = [['none', 'Không'], ['zoomin', 'Từ từ phóng to'], ['zoomout', 'Từ từ thu nhỏ'], ['panleft', 'Lia sang trái'], ['panright', 'Lia sang phải'], ['panup', 'Lia lên'], ['pandown', 'Lia xuống']];
+  const CAMS = [['none', '⊘', 'Không chuyển động', 'Đứng yên'], ['zoomin', '⤢', 'Từ từ phóng to', 'Zoom vào'], ['zoomout', '⤡', 'Từ từ thu nhỏ', 'Zoom ra'],
+    ['panleft', '←', 'Lia sang trái', 'Trái'], ['panright', '→', 'Lia sang phải', 'Phải'], ['panup', '↑', 'Lia lên', 'Lên'], ['pandown', '↓', 'Lia xuống', 'Xuống']];
+  const frameOf = (c) => { const f = c?.frame || {}; return { z: Math.min(3, Math.max(1, +f.z || 1)), x: Math.min(1, Math.max(-1, +f.x || 0)), y: Math.min(1, Math.max(-1, +f.y || 0)) }; };
+  const amtOf = (c) => Math.min(1, Math.max(0.1, +c?.motionAmt || 0.5));
   const EFFECTS = [['none', 'Không'], ['zoombeat', 'Giật zoom theo nhịp'], ['flashbeat', 'Chớp sáng theo nhịp'], ['shake', 'Rung máy quay'], ['glitch', 'Glitch'], ['blur', 'Làm mờ']];
   const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
   const PRESETS = {
@@ -105,9 +109,9 @@
     return {
       deleted: [...KNOWN].filter((id) => !E.clips.some((c) => c.id === id)),
       name: E.name, fit: E.fit, keepClipAudio: E.keepClipAudio, clipVolume: E.clipVolume,
-      clips: E.clips.map(({ id, in: i, out, speed, transition, transitionDur, beats, filter, adjust, motion, effect, reverse, freeze }) => ({
+      clips: E.clips.map(({ id, in: i, out, speed, transition, transitionDur, beats, filter, adjust, motion, motionAmt, frame, effect, reverse, freeze }) => ({
         id, in: r3(i), out: r3(out), speed, transition, transitionDur, beats: beats || 0,
-        filter: filter || 'none', adjust: adjust || {}, motion: motion || 'none', effect: effect || 'none', reverse: !!reverse, freeze: +freeze || 0,
+        filter: filter || 'none', adjust: adjust || {}, motion: motion || 'none', motionAmt: +motionAmt || 0.5, frame: frame || { z: 1, x: 0, y: 0 }, effect: effect || 'none', reverse: !!reverse, freeze: +freeze || 0,
       })),
       texts: E.texts, stickers: E.stickers, captions: E.captions, loudness: E.loudness !== false, music: { file: E.music.file, offset: r3(E.music.offset || 0), start: r3(E.music.start || 0), len: r3(E.music.len || 0), fadeIn: E.music.fadeIn || 0, fadeOut: E.music.fadeOut ?? null, volume: E.music.volume, bpm: E.music.bpm || 0, beats: E.music.beats || [], beatEvery: E.music.beatEvery || 2 },
     };
@@ -221,7 +225,7 @@
             <div class="cc-phead"><span>Trình phát</span><div class="spacer"></div>
               <select id="ed-fit" title="Cách đưa clip vào khung 9:16"><option value="crop">9:16 · lấp đầy</option><option value="blur">9:16 · nền mờ</option></select></div>
             <div class="cc-stagewrap">
-              <div class="ed-stage" id="stage"><video id="pv" playsinline preload="auto"></video><div id="vign"></div><div id="ov"></div><div class="ed-empty" id="pv-empty">Chưa có clip · bấm ＋ Nhập bên trái</div></div>
+              <div class="ed-stage" id="stage"><video id="pv" playsinline preload="auto"></video><div id="vign"></div><div id="ov"></div><div class="fr-box" id="frbox"></div><div class="ed-empty" id="pv-empty">Chưa có clip · bấm ＋ Nhập bên trái</div></div>
             </div>
             <div class="cc-pbar">
               <input type="range" id="ed-seek" class="ed-seek" min="0" max="1" step="0.01" value="0" title="Kéo để tua">
@@ -230,6 +234,7 @@
                 <button class="cc-play" id="ed-play" title="Phát / dừng (phím cách)">▶</button>
                 <span class="muted small cc-hint">Space phát · ←/→ từng khung</span>
               </div>
+              <div class="cc-cam" id="ccam"></div>
             </div>
           </section>
           <aside class="cc-right"><div class="card ed-insp" id="insp"></div></aside>
@@ -265,6 +270,7 @@
     $('#ed-name').onchange = (e) => { E.name = e.target.value; save(); };
     $('#ed-fit').onchange = (e) => { E.fit = e.target.value; $('#stage').classList.toggle('fit-blur', E.fit === 'blur'); save(); };
     $('#stage').classList.toggle('fit-blur', E.fit === 'blur');
+    bindFrameEditing();
     $('#ed-play').onclick = () => (PLAY ? stop() : play());
     $('#ed-split').onclick = splitAtPlayhead;
     $('#ed-addtext').onclick = () => addText('title');
@@ -430,16 +436,20 @@
     const c = s.c;
     pv.style.filter = lookCss(c);
     const p = clamp(localT / Math.max(0.1, s.len), 0, 1);
-    let z = 1, x = 0, y = 0;
-    if (c.motion === 'zoomin') z = 1 + 0.18 * p;
-    if (c.motion === 'zoomout') z = 1.18 - 0.18 * p;
+    // Giống hệt công thức xuất video (lib/editor.js clipFx): khung tĩnh × chuyển động
+    const fr = frameOf(c), amt = amtOf(c), zd = 0.36 * amt;
+    let z = fr.z, cx = 0.5 + fr.x / 2, cy = 0.5 + fr.y / 2;
+    if (c.motion === 'zoomin') z *= 1 + zd * p;
+    if (c.motion === 'zoomout') z *= 1 + zd - zd * p;
     if (/^pan/.test(c.motion || '')) {
-      z = 1.15; const d = 6.5;
-      if (c.motion === 'panleft') x = d * (p - 0.5) * 2;
-      if (c.motion === 'panright') x = -d * (p - 0.5) * 2;
-      if (c.motion === 'panup') y = d * (p - 0.5) * 2;
-      if (c.motion === 'pandown') y = -d * (p - 0.5) * 2;
+      z *= 1 + 0.3 * amt;
+      if (c.motion === 'panleft') cx += 0.5 - p;
+      if (c.motion === 'panright') cx += p - 0.5;
+      if (c.motion === 'panup') cy += 0.5 - p;
+      if (c.motion === 'pandown') cy += p - 0.5;
     }
+    // Khung cắt ở vị trí cx (0-1) trong phần dư → dịch hình ngược lại (theo % kích thước trước khi phóng)
+    let x = -(clamp(cx, 0, 1) - 0.5) * (z - 1) / z * 100, y = -(clamp(cy, 0, 1) - 0.5) * (z - 1) / z * 100;
     if (c.effect === 'shake') { z *= 1.06; x += Math.sin(localT * 37) * 1.2; y += Math.sin(localT * 29 + 1) * 0.8; }
     const o = trLook(s, localT);
     z *= o.z; x += o.x; y += o.y;
@@ -459,6 +469,73 @@
     pv.style.clipPath = o.clip;
     const vg = $('#vign');
     if (vg) vg.style.opacity = ((c.adjust?.vignette || 0) / 100).toFixed(2);
+  }
+  // ---------- Máy quay: khung zoom trên khung xem (2) + thanh lia máy dưới khung xem (3) ----------
+  const selClip = () => (SEL?.type === 'clip' ? E.clips.find((x) => x.id === SEL.id) : null);
+  /** Đưa vạch đỏ vào clip đang chọn để khung xem hiện đúng clip đang chỉnh. */
+  function showSelClip(c) {
+    const s = tl().segs.find((x) => x.c.id === c.id);
+    if (s && (T < s.start || T >= s.end)) seek(s.start + Math.min(0.05, s.len / 4));
+  }
+  let frSaveT = 0;
+  function setFrame(c, f, live) {
+    c.frame = { z: +clamp(f.z, 1, 3).toFixed(3), x: +clamp(f.x, -1, 1).toFixed(3), y: +clamp(f.y, -1, 1).toFixed(3) };
+    showSelClip(c); showFrame();
+    const zv = $('#fr-zv'); if (zv) zv.textContent = Math.round(c.frame.z * 100) + '%';
+    clearTimeout(frSaveT);
+    if (live) frSaveT = setTimeout(() => { save(); renderCam(); }, 400);
+    else { save(); renderCam(); }
+  }
+  function renderCam() {
+    const bar = $('#ccam'), box = $('#frbox');
+    if (!bar || !box) return;
+    const c = selClip();
+    box.classList.toggle('on', !!c);
+    if (!c) {
+      bar.innerHTML = '<span class="muted small">🎥 Bấm một clip trên dòng thời gian để zoom khung hình và chọn kiểu lia máy cho clip đó</span>';
+      box.innerHTML = '';
+      return;
+    }
+    const i = E.clips.indexOf(c), m = c.motion || 'none', amt = amtOf(c), fr = frameOf(c);
+    bar.innerHTML = `<span class="small cam-l">🎥 Máy quay · Clip ${i + 1}</span>
+      <div class="cam-btns">${CAMS.map(([k, ic, l, sh]) => `<button class="cam-b ${k === m ? 'on' : ''}" data-cam="${k}" title="${l}"><b>${ic}</b>${sh}</button>`).join('')}</div>
+      <label class="cam-amt small" title="Chuyển động mạnh hay nhẹ">Mức<input type="range" id="cam-amt" min="0.1" max="1" step="0.05" value="${amt}" ${m === 'none' ? 'disabled' : ''}><b id="cam-amtv">${Math.round(amt * 100)}%</b></label>
+      <button class="small" id="cam-all" title="Dùng kiểu máy quay, mức và khung zoom này cho mọi clip">Áp cho mọi clip</button>`;
+    $$('[data-cam]', bar).forEach((b) => (b.onclick = () => {
+      stopIfPlaying(); c.motion = b.dataset.cam; curSeg = -1; changed(); showSelClip(c);
+    }));
+    $('#cam-amt').oninput = (e) => { c.motionAmt = +e.target.value; $('#cam-amtv').textContent = Math.round(c.motionAmt * 100) + '%'; showSelClip(c); showFrame(); };
+    $('#cam-amt').onchange = () => save();
+    $('#cam-all').onclick = () => {
+      E.clips.forEach((x) => { x.motion = c.motion || 'none'; x.motionAmt = amtOf(c); x.frame = { ...frameOf(c) }; });
+      curSeg = -1; changed(); toast('Đã dùng kiểu máy quay này cho mọi clip.');
+    };
+    const moved = fr.z !== 1 || fr.x || fr.y;
+    box.innerHTML = `<div class="fr-tools"><span>🔍</span><button data-fz="-1" title="Thu nhỏ khung">－</button><b id="fr-zv">${Math.round(fr.z * 100)}%</b><button data-fz="1" title="Phóng to khung">＋</button><button id="fr-reset" title="Đặt lại khung về 100%" ${moved ? '' : 'disabled'}>↺</button></div>
+      <div class="fr-hint">Lăn chuột để zoom · kéo hình để dời khung</div>`;
+    $$('[data-fz]', box).forEach((b) => (b.onclick = () => { const f = frameOf(c); setFrame(c, { ...f, z: f.z + 0.1 * +b.dataset.fz }); }));
+    $('#fr-reset').onclick = () => setFrame(c, { z: 1, x: 0, y: 0 });
+  }
+  function bindFrameEditing() {
+    const stage = $('#stage'), ov = $('#ov');
+    stage.addEventListener('wheel', (e) => {
+      const c = selClip();
+      if (!c || stage.classList.contains('exact')) return;
+      e.preventDefault(); stopIfPlaying();
+      const f = frameOf(c);
+      setFrame(c, { ...f, z: f.z * (e.deltaY < 0 ? 1.06 : 1 / 1.06) }, true);
+    }, { passive: false });
+    ov.addEventListener('pointerdown', (e) => {
+      const c = selClip();
+      if (e.target !== ov || e.button || !c) return;
+      const f0 = frameOf(c);
+      if (f0.z <= 1.001) { toast('Phóng to khung trước (lăn chuột hoặc bấm ＋) rồi mới kéo dời được.'); return; }
+      e.preventDefault(); stopIfPlaying(); showSelClip(c);
+      const r = stage.getBoundingClientRect(), sx = e.clientX, sy = e.clientY;
+      ov.setPointerCapture(e.pointerId); stage.classList.add('fr-drag');
+      ov.onpointermove = (ev) => setFrame(c, { z: f0.z, x: f0.x - 2 * (ev.clientX - sx) / ((f0.z - 1) * r.width), y: f0.y - 2 * (ev.clientY - sy) / ((f0.z - 1) * r.height) }, true);
+      ov.onpointerup = () => { ov.onpointermove = ov.onpointerup = null; stage.classList.remove('fr-drag'); clearTimeout(frSaveT); save(); renderCam(); };
+    });
   }
   function showFrame() {
     const pv = $('#pv');
@@ -1049,6 +1126,7 @@
     const box = $('#insp');
     if (!box) return;
     renderTrPane();
+    renderCam();
     if (SEL?.type === 'music') return musicInspector(box);
     if (SEL?.type === 'text') return textInspector(box, E.texts.find((t) => t.id === SEL.id));
     if (SEL?.type === 'sticker') return stickerInspector(box, E.stickers.find((x) => x.id === SEL.id));

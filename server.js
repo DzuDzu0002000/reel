@@ -7,7 +7,7 @@ import { getDb, save, id, now, nextPostCode, publicSettings, ROOT, DATA_DIR, MED
 import * as editor from './lib/editor.js';
 import * as captions from './lib/captions.js';
 import * as ai from './lib/ai.js';
-import { assemble, probe, compressForAnalysis, extractFrame, detectCuts, buildSegments, cutClip } from './lib/video.js';
+import { assemble, probe, compressForAnalysis, extractFrame, detectCuts, buildSegments, cutClip, replaceAudio } from './lib/video.js';
 import { parseCsv, guessColumns, mapRows } from './lib/report.js';
 
 const PORT = Number(process.env.PORT) || 5173;
@@ -866,15 +866,22 @@ app.post('/api/kits/:id/render', h(async (req, res) => {
   const clips = have.map((s) => abs(s.result));
   if (!clips.length) throw fail('Chưa có clip nào. Tải các clip làm từ Flow lên trước.');
   if (missing.length && !req.body.allowMissing) throw fail(`Còn ${missing.length} cảnh chưa có clip (cảnh ${missing.join(', ')}). Tải lên đủ, bỏ qua các cảnh đó, hoặc chọn "Ghép phần đã có".`);
-  const music = req.body.musicFile || '';
+  // '__source__' = dùng tiếng của video mẫu làm nhạc (chạy từ giây 0, khớp nhịp nếu các cảnh giữ đúng độ dài)
+  const fromSource = req.body.musicFile === '__source__';
+  const music = fromSource ? '' : (req.body.musicFile || '');
   const out = kitDir(k, `${slug(k.name) || 'video'}.mp4`);
   // Mặc định cắt mỗi clip Flow (thường 8 giây) cho bằng độ dài cảnh mẫu để giữ nhịp của video mẫu
   const trim = req.body.trimToScene !== false;
   const r = await assemble({
     clips, clipSeconds: trim ? have.map((s) => +(s.end - s.start).toFixed(2)) : [], lines: [], subtitles: false, workDir: kitDir(k), outFile: out,
-    musicFile: music ? path.join(MUSIC_DIR, music) : '', keepClipAudio: req.body.keepClipAudio !== false,
+    musicFile: music ? path.join(MUSIC_DIR, music) : '', keepClipAudio: fromSource ? false : req.body.keepClipAudio !== false,
   });
-  k.finalVideo = rel(out); k.musicFile = music; k.updatedAt = now(); save();
+  if (fromSource) {
+    const tmp = kitDir(k, '_nhac-mau.mp4');
+    await replaceAudio(out, abs(k.src), tmp, { offset: have[0]?.start || 0 });
+    fs.renameSync(tmp, out);
+  }
+  k.finalVideo = rel(out); k.musicFile = fromSource ? '__source__' : music; k.updatedAt = now(); save();
   res.json({ ...kitView(k), duration: r.duration });
 }));
 app.post('/api/kits/:id/open-folder', h((req, res) => {
@@ -1309,6 +1316,11 @@ app.put('/api/edits/:id', h((req, res) => {
       if (u.transitionDur != null) c.transitionDur = editor.clamp(+u.transitionDur || 0.3, 0.1, 1.5);
       if (u.filter != null) c.filter = editor.FILTER_KEYS.includes(u.filter) ? u.filter : 'none';
       if (u.motion != null) c.motion = editor.MOTION_KEYS.includes(u.motion) ? u.motion : 'none';
+      if (u.motionAmt != null) c.motionAmt = editor.motionAmt(u);
+      if (u.frame && typeof u.frame === 'object') {
+        const f = editor.clipFrame(u);
+        c.frame = { z: +f.z.toFixed(3), x: +f.x.toFixed(3), y: +f.y.toFixed(3) };
+      }
       if (u.effect != null) c.effect = editor.EFFECT_KEYS.includes(u.effect) ? u.effect : 'none';
       if (u.reverse != null) c.reverse = !!u.reverse;
       if (u.freeze != null) c.freeze = editor.clamp(+u.freeze || 0, 0, 5);

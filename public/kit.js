@@ -118,7 +118,7 @@ async function kitDetail(kid) {
         <span class="muted small">Clip được xếp vào các cảnh còn trống theo thứ tự tên file (canh-01, canh-02…).</span>
       </div>
       <div class="row mt">
-        <label style="margin:0">Nhạc nền<select id="kd-music"><option value="">(không)</option>${music.map((m) => `<option ${m === K.musicFile ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
+        <label style="margin:0">Nhạc nền<select id="kd-music"><option value="">(không)</option><option value="__source__" ${K.musicFile === '__source__' ? 'selected' : ''}>🎵 Nhạc của video mẫu (khớp nhịp)</option>${music.map((m) => `<option ${m === K.musicFile ? 'selected' : ''}>${esc(m)}</option>`).join('')}</select></label>
         <label class="chk"><input type="checkbox" id="kd-audio" checked> Giữ tiếng của clip</label>
         <label class="chk" title="Clip Flow thường dài 8 giây; cắt lại cho bằng độ dài cảnh mẫu để giữ nhịp video"><input type="checkbox" id="kd-trim" checked> Cắt mỗi clip bằng độ dài cảnh mẫu</label>
         ${done < active.length ? '<label class="chk"><input type="checkbox" id="kd-partial"> Ghép phần đã có (bỏ qua cảnh thiếu)</label>' : ''}
