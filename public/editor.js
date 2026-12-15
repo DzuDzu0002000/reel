@@ -189,6 +189,7 @@
       <div class="ed-main">
         <div class="card ed-pv">
           <div class="ed-stage" id="stage"><video id="pv" playsinline preload="auto"></video><div id="vign"></div><div id="ov"></div><div class="ed-empty" id="pv-empty">Chưa có clip</div></div>
+          <input type="range" id="ed-seek" class="ed-seek" min="0" max="1" step="0.01" value="0" title="Kéo để tua">
           <div class="row ed-controls">
             <button id="ed-play" title="Phím cách">▶</button>
             <span class="mono" id="ed-time">0:00.0 / 0:00.0</span>
@@ -231,6 +232,7 @@
     $('#ed-addsticker').onclick = openStickerPicker;
     $('#ed-add').onchange = (e) => uploadClips([...e.target.files]);
     $('#ed-snap').onchange = (e) => (SNAP = e.target.checked);
+    $('#ed-seek').oninput = (e) => seek(+e.target.value);
     $('#tl-undo').onclick = () => undoRedo(-1);
     $('#tl-redo').onclick = () => undoRedo(1);
     $('#tl-del').onclick = deleteSel;
@@ -551,6 +553,12 @@
     updUndoBtns();
   }
   function updatePlayhead() {
+    const sk = $('#ed-seek');
+    if (sk) {
+      const tot = tl().total;
+      sk.max = Math.max(0.01, tot).toFixed(2); sk.value = T.toFixed(2);
+      sk.style.setProperty('--p', (tot ? (T / tot) * 100 : 0).toFixed(2) + '%');
+    }
     const ph = $('#tl-ph');
     if (!ph) return;
     ph.style.left = T * PPS + 'px';
@@ -902,7 +910,7 @@
       bi += k;
     }
     curSeg = -1; changed();
-    toast(`Mỗi clip dài ${every} nhịp${slowed ? ` (${slowed} clip quá ngắn nên đã được làm chậm lại)` : ''}.`);
+    toast(`Mỗi clip dài ${every} nhịp${slowed ? ` (${slowed} clip quá ngắn nên đã được làm chậm lại)` : ''}. Phần thừa của clip bị cắt bớt · Ctrl+Z để hoàn tác.`);
   }
   function alignOffset(notify = true) {
     const beats = E.music.beats || [];
@@ -934,7 +942,7 @@
         <label>Bắt đầu từ giây<div class="row" style="gap:4px;flex-wrap:nowrap"><input type="number" id="c-in" step="0.1" min="0" value="${c.in.toFixed(2)}"><button id="c-in-now" title="Lấy vị trí vạch đỏ">⌖</button></div></label>
         <label>Kết thúc ở giây<div class="row" style="gap:4px;flex-wrap:nowrap"><input type="number" id="c-out" step="0.1" value="${c.out.toFixed(2)}"><button id="c-out-now" title="Lấy vị trí vạch đỏ">⌖</button></div></label>
       </div>
-      <p class="muted small" style="margin-top:-4px">Dùng ${(c.out - c.in).toFixed(1)}s của clip gốc → dài ${((c.out - c.in) / sp).toFixed(2)}s trong video.</p>
+      <p class="muted small" style="margin-top:-4px">Dùng ${(c.out - c.in).toFixed(1)}s / ${c.duration.toFixed(1)}s của clip gốc → dài ${((c.out - c.in) / sp).toFixed(2)}s trong video.${c.in > 0.05 || c.out < c.duration - 0.05 ? ` <button class="small" id="c-full" title="Bỏ phần cắt, dùng lại cả clip">↔ Dùng cả clip</button>` : ''}</p>
       <label>Tốc độ: <b id="c-spv">${sp}x</b> ${sp > 1 ? '(tua nhanh)' : sp < 1 ? '(chậm)' : ''}
         <input type="range" id="c-sp" min="0.25" max="4" step="0.05" value="${sp}"></label>
       <div class="row" style="gap:4px">${SPEEDS.map((v) => `<button class="small ${v === sp ? 'primary' : ''}" data-sp="${v}">${v}x</button>`).join('')}</div>
@@ -981,6 +989,7 @@
       <div class="row mt" style="gap:4px"><span class="muted small">Thêm chữ:</span>${Object.entries(PRESETS).map(([k, p]) => `<button class="small" data-preset="${k}">＋ ${esc(p.label)}</button>`).join('')}</div>`;
     const set = (fn) => { fn(); c.beats = c.beats || 0; curSeg = -1; changed(); };
     const srcNow = () => { const s = tl().segs.find((x) => x.c.id === c.id); return clamp(s.c.in + (T - s.start) * s.speed, 0, c.duration); };
+    if ($('#c-full')) $('#c-full').onclick = () => set(() => { c.in = 0; c.out = c.duration; c.beats = 0; });
     $('#c-in').onchange = (e) => set(() => (c.in = clamp(+e.target.value, 0, c.out - 0.1)));
     $('#c-out').onchange = (e) => set(() => (c.out = clamp(+e.target.value, c.in + 0.1, c.duration)));
     $('#c-in-now').onclick = () => set(() => (c.in = clamp(srcNow(), 0, c.out - 0.1)));

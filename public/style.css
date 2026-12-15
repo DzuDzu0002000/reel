@@ -460,3 +460,11 @@ button.thumb.pick:hover { border-color: var(--accent); }
 .xt-badge { display: none; position: absolute; top: 8px; left: 8px; z-index: 7; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border-radius: 999px; background: rgba(0,0,0,.65); color: #fff; font-size: 12px; }
 .ed-stage.exact .xt-badge { display: flex; }
 .xt-badge button { padding: 1px 8px; }
+
+/* ---- Thanh tua dưới khung xem ---- */
+.ed-seek { -webkit-appearance: none; appearance: none; width: 100%; height: 18px; margin: 8px 0 0; padding: 0; background: transparent; cursor: pointer; border: 0; }
+.ed-seek::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(to right, #ff3b30 var(--p, 0%), var(--surface-2, #ddd) var(--p, 0%)); }
+.ed-seek::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -4px; border-radius: 50%; background: #ff3b30; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.2); }
+.ed-seek::-moz-range-track { height: 6px; border-radius: 3px; background: var(--surface-2, #ddd); }
+.ed-seek::-moz-range-progress { height: 6px; border-radius: 3px; background: #ff3b30; }
+.ed-seek::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #ff3b30; border: 2px solid #fff; }
