@@ -907,7 +907,7 @@ const fontUpload = multer({
   fileFilter: (_r, f, cb) => cb(null, /\.(ttf|otf)$/i.test(f.originalname)),
 });
 
-const editView = (e) => ({
+const editView = ({ trash, ...e }) => ({
   ...e,
   clips: e.clips.map((c) => ({ ...c, url: fileUrl(c.file), thumbUrl: fileUrl(c.thumb) })),
   musicUrl: e.music?.file ? '/files/music/' + encodeURIComponent(e.music.file) : null,
@@ -1202,7 +1202,8 @@ app.put('/api/edits/:id', h((req, res) => {
   const b = req.body;
   if (typeof b.name === 'string') e.name = b.name.trim() || e.name;
   if (Array.isArray(b.clips)) {
-    const byId = new Map(e.clips.map((c) => [c.id, c]));
+    // Clip bị xóa trên máy được giữ trong thùng rác để Ctrl+Z khôi phục được
+    const byId = new Map([...(e.trash || []), ...e.clips].map((c) => [c.id, c]));
     const next = [];
     for (const u of b.clips) {
       const c = byId.get(u.id);
@@ -1224,7 +1225,12 @@ app.put('/api/edits/:id', h((req, res) => {
       if (u.beats != null) c.beats = editor.clamp(Math.round(+u.beats) || 0, 0, 64);
       next.push(c); byId.delete(u.id);
     }
-    e.clips = [...next, ...byId.values()];
+    // Chỉ bỏ clip mà trình edit báo là đã xóa; clip lạ (vừa tải lên) vẫn giữ
+    const del = new Set(Array.isArray(b.deleted) ? b.deleted : []);
+    const cur = new Set(e.clips.map((c) => c.id));
+    const rest = [...byId.values()];
+    e.clips = [...next, ...rest.filter((c) => cur.has(c.id) && !del.has(c.id))];
+    e.trash = rest.filter((c) => !cur.has(c.id) || del.has(c.id)).slice(-60);
   }
   if (Array.isArray(b.texts)) {
     e.texts = b.texts.slice(0, 50).map((t) => ({

@@ -59,9 +59,11 @@
   let SEL = null;          // { type: 'clip'|'text', id }
   let T = 0;               // vị trí vạch đỏ (giây)
   let PLAY = false, t0 = 0, raf = 0, curSeg = -1;
+  let XT = false;   // đang xem bản render chính xác ngay trong khung xem
   let PPS = 40;            // số px cho 1 giây trên dòng thời gian
   let zoom = 1;
   let SNAP = true;
+  let HIST = [], FUT = [], LAST = null, KNOWN = new Set();
   const OPEN_SECS = { tr: true, look: false, fx: false };   // mục nào đang mở trong khung chỉnh clip
   const secOpen = (k) => !!OPEN_SECS[k];
   let MUSIC = null;        // kết quả dò nhịp
@@ -95,7 +97,9 @@
 
   // ---------- Lưu ----------
   function payload() {
+    E.clips.forEach((c) => KNOWN.add(c.id));
     return {
+      deleted: [...KNOWN].filter((id) => !E.clips.some((c) => c.id === id)),
       name: E.name, fit: E.fit, keepClipAudio: E.keepClipAudio, clipVolume: E.clipVolume,
       clips: E.clips.map(({ id, in: i, out, speed, transition, transitionDur, beats, filter, adjust, motion, effect, reverse, freeze }) => ({
         id, in: r3(i), out: r3(out), speed, transition, transitionDur, beats: beats || 0,
@@ -106,6 +110,7 @@
   }
   function save(now = false) {
     clearTimeout(saveTimer);
+    record();
     const go = () => api('/api/edits/' + E.id, { method: 'PUT', body: payload() }).then(() => setStatus('Đã lưu')).catch((e) => toast(e.message, true));
     setStatus('Đang lưu…');
     if (now) return go();
@@ -164,7 +169,8 @@
   async function editDetail(eid) {
     stop();
     [E, fonts, musicList, posts, stickerLib] = await Promise.all([api('/api/edits/' + eid), api('/api/fonts'), api('/api/music'), api('/api/posts').catch(() => []), api('/api/stickers').catch(() => [])]);
-    E.texts ||= []; E.stickers ||= []; E.captions ||= { enabled: true, words: [], style: {} }; CAPENG = null; E.music ||= { file: '', offset: 0, volume: 1, beats: [], beatEvery: 2 };
+    E.texts ||= []; E.stickers ||= []; E.captions ||= { enabled: true, words: [], style: {} }; CAPENG = null;
+    XT = false; HIST = []; FUT = []; KNOWN = new Set(E.clips.map((c) => c.id)); LAST = snap(); E.music ||= { file: '', offset: 0, volume: 1, beats: [], beatEvery: 2 };
     SEL = E.clips[0] ? { type: 'clip', id: E.clips[0].id } : null;
     T = 0; curSeg = -1; MUSIC = null; zoom = 1;
     fonts.forEach(loadFont);
@@ -203,9 +209,12 @@
       <div class="card mt ed-tlcard">
         <div class="row small" style="margin-bottom:6px">
           <b>Dòng thời gian</b>
-          <span class="muted">Kéo clip để đổi thứ tự · kéo mép clip để cắt · kéo khối chữ để dời · bấm thước để tua</span>
+          <span class="muted">Kéo clip để đổi thứ tự · kéo mép để cắt · chuột phải để tách, nhân đôi, xóa · Delete xóa · Ctrl+Z hoàn tác</span>
           <div class="spacer"></div>
           <label class="row" style="margin:0;gap:4px"><input type="checkbox" id="ed-snap" ${SNAP ? 'checked' : ''} style="width:auto"> Hít vào nhịp</label>
+          <button id="tl-undo" title="Hoàn tác (Ctrl+Z)" disabled>↶</button><button id="tl-redo" title="Làm lại (Ctrl+Y)" disabled>↷</button>
+          <button id="tl-del" title="Xóa mục đang chọn (Delete)" disabled>🗑 Xóa</button>
+          <label class="row" style="margin:0;gap:4px"><input type="checkbox" id="ed-beats" ${localStorage.hideBeats === '1' ? '' : 'checked'} style="width:auto"> Hiện nhịp</label>
           <button id="ed-zout">－</button><button id="ed-zin">＋</button>
         </div>
         <div class="ed-tl" id="tl"></div>
@@ -222,6 +231,10 @@
     $('#ed-addsticker').onclick = openStickerPicker;
     $('#ed-add').onchange = (e) => uploadClips([...e.target.files]);
     $('#ed-snap').onchange = (e) => (SNAP = e.target.checked);
+    $('#tl-undo').onclick = () => undoRedo(-1);
+    $('#tl-redo').onclick = () => undoRedo(1);
+    $('#tl-del').onclick = deleteSel;
+    $('#ed-beats').onchange = (e) => { localStorage.hideBeats = e.target.checked ? '0' : '1'; renderTimeline(); };
     $('#ed-zin').onclick = () => { zoom = Math.min(8, zoom * 1.5); renderTimeline(); };
     $('#ed-zout').onclick = () => { zoom = Math.max(0.3, zoom / 1.5); renderTimeline(); };
     $('#ed-preview').onclick = () => startRender(true);
@@ -238,14 +251,19 @@
   function onKey(e) {
     if (!$('#tl')) { document.onkeydown = null; return; }
     if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || document.querySelector('dialog[open]')) return;
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && (e.key === 'z' || e.key === 'Z')) { e.preventDefault(); undoRedo(e.shiftKey ? 1 : -1); return; }
+    if (mod && (e.key === 'y' || e.key === 'Y')) { e.preventDefault(); undoRedo(1); return; }
+    if (mod && (e.key === 'd' || e.key === 'D')) { e.preventDefault(); duplicateSel(); return; }
+    if (mod) return;
     if (e.code === 'Space') { e.preventDefault(); PLAY ? stop() : play(); }
     else if (e.key === 's' || e.key === 'S') splitAtPlayhead();
     else if (e.key === 't' || e.key === 'T') addText('title');
     else if (e.key === 'ArrowLeft') { seek(T - (e.shiftKey ? 1 : 1 / 30)); }
     else if (e.key === 'ArrowRight') { seek(T + (e.shiftKey ? 1 : 1 / 30)); }
     else if (e.key === 'n' || e.key === 'N') openStickerPicker();
-    else if (e.key === 'Delete' && SEL?.type === 'text') { E.texts = E.texts.filter((x) => x.id !== SEL.id); SEL = null; changed(); }
-    else if (e.key === 'Delete' && SEL?.type === 'sticker') { E.stickers = E.stickers.filter((x) => x.id !== SEL.id); SEL = null; changed(); }
+    else if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); deleteSel(); }
+    else if (e.key === 'Escape') { closeCtx(); SEL = null; renderTimeline(); renderInspector(); renderOverlay(); }
   }
 
   async function uploadClips(files) {
@@ -261,10 +279,42 @@
   }
 
   // ---------- Xem trước ----------
+  // Bản xem thử chính xác phát ngay trong khung xem, dùng chung nút ▶, vạch đỏ và đồng hồ
+  function enterExact(url) {
+    const st = $('#stage');
+    if (!st) return;
+    stop();
+    let x = $('#pvx');
+    if (!x) {
+      x = document.createElement('video'); x.id = 'pvx'; x.playsInline = true; x.preload = 'auto';
+      const b = document.createElement('div'); b.className = 'xt-badge';
+      b.innerHTML = '🎯 Bản xem thử chính xác <button class="small" title="Quay về xem nhanh để sửa">✕</button>';
+      b.querySelector('button').onclick = () => exitExact();
+      st.append(x, b);
+    }
+    x.src = url;
+    x.onended = () => { if (PLAY && XT) { T = tl().total; stop(); updatePlayhead(); } };
+    XT = true; st.classList.add('exact');
+    T = 0; seek(0); play();
+  }
+  function exitExact() {
+    if (!XT) return;
+    stop(); XT = false;
+    const st = $('#stage'); if (st) st.classList.remove('exact');
+    const x = $('#pvx'); if (x) x.pause();
+    curSeg = -1; showFrame(); renderOverlay();
+  }
   function play() {
     const { total } = tl();
     if (!total) return;
     if (T >= total - 0.05) T = 0;
+    if (XT) {
+      const x = $('#pvx');
+      PLAY = true; x.currentTime = T; x.play().catch(() => {});
+      $('#ed-play').textContent = '⏸';
+      raf = requestAnimationFrame(tick);
+      return;
+    }
     PLAY = true; curSeg = -1;
     t0 = performance.now() - T * 1000;
     const au = $('#au');
@@ -275,12 +325,20 @@
   function stop() {
     PLAY = false; cancelAnimationFrame(raf);
     const pv = $('#pv'), au = $('#au');
-    pv?.pause(); au?.pause();
+    pv?.pause(); au?.pause(); $('#pvx')?.pause();
     if ($('#ed-play')) $('#ed-play').textContent = '▶';
   }
   function tick() {
     if (!PLAY) return;
     const { total } = tl();
+    if (XT) {
+      const x = $('#pvx');
+      T = Math.min(x.currentTime, total);
+      $('#ed-time').textContent = `${fmt(T)} / ${fmt(total)}`;
+      updatePlayhead();
+      raf = requestAnimationFrame(tick);
+      return;
+    }
     T = (performance.now() - t0) / 1000;
     if (T >= total) { T = total; stop(); }
     showFrame(); renderOverlay(); updatePlayhead();
@@ -289,7 +347,8 @@
   function seek(t) {
     const { total } = tl();
     T = clamp(t, 0, Math.max(0, total - 0.001));
-    if (PLAY) { t0 = performance.now() - T * 1000; const au = $('#au'); if (au.src) au.currentTime = (E.music.offset || 0) + T; curSeg = -1; }
+    if (XT) { const x = $('#pvx'); if (x) x.currentTime = T; }
+    else if (PLAY) { t0 = performance.now() - T * 1000; const au = $('#au'); if (au.src) au.currentTime = (E.music.offset || 0) + T; curSeg = -1; }
     showFrame(); renderOverlay(); updatePlayhead();
   }
   // Xem trước gần đúng màu & chuyển động bằng CSS (bản xuất dùng ffmpeg nên chính xác hơn)
@@ -327,6 +386,12 @@
   function showFrame() {
     const pv = $('#pv');
     if (!pv) return;
+    if (XT) {
+      const x = $('#pvx');
+      if (x && !PLAY && Math.abs(x.currentTime - T) > 0.03) x.currentTime = T;
+      $('#ed-time').textContent = `${fmt(T)} / ${fmt(tl().total)}`;
+      return;
+    }
     const { segs } = tl();
     $('#pv-empty').style.display = segs.length ? 'none' : '';
     if (!segs.length) { pv.removeAttribute('src'); return; }
@@ -444,7 +509,9 @@
     const step = PPS > 60 ? 1 : PPS > 25 ? 2 : PPS > 12 ? 5 : 10;
     let ruler = '';
     for (let s = 0; s <= span; s += step) ruler += `<span style="left:${s * PPS}px">${fmt(s).replace(/\.0$/, '')}</span>`;
-    const beatLines = beats.map((b, i) => `<i class="${i % every === 0 ? 'strong' : ''}" style="left:${b * PPS}px"></i>`).join('');
+    const showB = localStorage.hideBeats !== '1';
+    const beatLines = showB ? beats.map((b, i) => `<i class="${i % every === 0 ? 'strong' : ''}" style="left:${b * PPS}px"></i>`).join('') : '';
+    const beatDots = showB ? beats.map((b, i) => `<b class="tl-bdot${i % every === 0 ? ' strong' : ''}" style="left:${b * PPS}px"></b>`).join('') : '';
     const clips = segs.map((s) => {
       const sel = SEL?.type === 'clip' && SEL.id === s.c.id;
       const w = Math.max(6, s.len * PPS);
@@ -468,12 +535,12 @@
         <span class="tl-tbody"><img src="/files/stickers/${encodeURIComponent(st.file)}" alt=""></span><span class="tl-h r" data-h="end"></span></div>`;
     }).join('');
     box.innerHTML = `<div class="tl-inner" style="width:${W}px">
-      <div class="tl-ruler" id="tl-ruler">${ruler}</div>
+      <div class="tl-ruler" id="tl-ruler">${ruler}${beatDots}</div>
       <div class="tl-beats">${beatLines}</div>
       <div class="tl-row tl-v" id="tl-v">${clips || '<div class="muted small" style="padding:18px">Thêm clip để bắt đầu</div>'}</div>
       <div class="tl-row tl-t" id="tl-t">${texts}</div>
       <div class="tl-row tl-t tl-s" id="tl-s">${stks}</div>
-      ${capWords().length ? `<div class="tl-row tl-t tl-c" id="tl-c">${capGroups().map((g) => `<div class="tl-cap" data-cs="${g[0].s}" style="left:${g[0].s * PPS}px;width:${Math.max(6, (g[g.length - 1].e - g[0].s) * PPS)}px" title="${esc(g.map((w) => w.w).join(' '))}">${esc(g.map((w) => w.w).join(' '))}</div>`).join('')}</div>` : ''}
+      ${capWords().length ? `<div class="tl-row tl-t tl-c" id="tl-c">${capGroups().map((g) => `<div class="tl-cap${SEL?.type === 'cap' && SEL.id === g[0].s ? ' sel' : ''}" data-cs="${g[0].s}" style="left:${g[0].s * PPS}px;width:${Math.max(6, (g[g.length - 1].e - g[0].s) * PPS)}px" title="${esc(g.map((w) => w.w).join(' '))}">${esc(g.map((w) => w.w).join(' '))}</div>`).join('')}</div>` : ''}
       <div class="tl-row tl-m" id="tl-m"><canvas id="tl-wave" height="44"></canvas>${E.music.file ? '' : '<span class="muted small" style="position:absolute;left:8px;top:14px">Chưa chọn nhạc nền (bên phải)</span>'}</div>
       <div class="tl-end" style="left:${total * PPS}px"></div>
       <div class="tl-ph" id="tl-ph"></div>
@@ -481,6 +548,7 @@
     drawWave(W);
     updatePlayhead();
     bindTimeline();
+    updUndoBtns();
   }
   function updatePlayhead() {
     const ph = $('#tl-ph');
@@ -508,13 +576,28 @@
       const h = Math.max(1, v * 40);
       g.fillRect(x, 22 - h / 2, 1.5, h);
     }
+    if (localStorage.hideBeats !== '1') {
+      const every = E.music.beatEvery || 2;
+      relBeats().forEach((b, i) => { g.fillStyle = i % every === 0 ? '#ff9f0a' : 'rgba(255,159,10,.45)'; g.fillRect(Math.round(b * PPS), 0, i % every === 0 ? 2 : 1, 44); });
+    }
   }
 
   function bindTimeline() {
-    $$('.tl-cap').forEach((el) => (el.onpointerdown = (e) => { e.stopPropagation(); stopIfPlaying(); seek(+el.dataset.cs + 0.01); }));
+    const seekFromEvent = (e) => { const r = $('#tl').querySelector('.tl-inner').getBoundingClientRect(); seek(Math.max(0, (e.clientX - r.left) / PPS)); };
+    $$('.tl-cap').forEach((el) => {
+      el.onpointerdown = (e) => { if (e.button) return; e.stopPropagation(); stopIfPlaying(); SEL = { type: 'cap', id: +el.dataset.cs }; seek(+el.dataset.cs + 0.01); renderTimeline(); renderInspector(); };
+      el.oncontextmenu = (e) => ctxFor(e, { type: 'cap', id: +el.dataset.cs });
+    });
+    $$('.tl-clip').forEach((el) => (el.oncontextmenu = (e) => ctxFor(e, { type: 'clip', id: el.dataset.cid })));
+    $$('.tl-text:not(.tl-stk)').forEach((el) => (el.oncontextmenu = (e) => ctxFor(e, { type: 'text', id: el.dataset.tid })));
+    $$('.tl-stk').forEach((el) => (el.oncontextmenu = (e) => ctxFor(e, { type: 'sticker', id: el.dataset.sid })));
+    // Bấm vào chỗ trống của các hàng: tua tới đó và bỏ chọn
+    $$('#tl-v, #tl-t, #tl-s, #tl-c').forEach((row) => (row.onpointerdown = (e) => {
+      if (e.target !== row || e.button) return;
+      stopIfPlaying(); SEL = null; seekFromEvent(e); renderTimeline(); renderInspector(); renderOverlay();
+    }));
     const box = $('#tl');
     // Bấm thước / vùng trống để tua
-    const seekFromEvent = (e) => { const r = box.querySelector('.tl-inner').getBoundingClientRect(); seek((e.clientX - r.left) / PPS); };
     $('#tl-ruler').onpointerdown = (e) => {
       stopIfPlaying(); seekFromEvent(e);
       const mv = (ev) => seekFromEvent(ev);
@@ -584,6 +667,7 @@
     return b == null ? t : b;
   }
   function trimDrag(e, c, which) {
+    if (e.button) return;
     e.preventDefault(); e.stopPropagation(); stopIfPlaying();
     SEL = { type: 'clip', id: c.id };
     const sx = e.clientX, in0 = c.in, out0 = c.out;
@@ -608,6 +692,7 @@
     window.addEventListener('pointerup', () => { window.removeEventListener('pointermove', mv); renderInspector(); save(); }, { once: true });
   }
   function textDrag(e, t, mode, kind = 'text') {
+    if (e.button) return;
     e.preventDefault(); e.stopPropagation(); stopIfPlaying();
     if (SEL?.type !== kind || SEL.id !== t.id) { SEL = { type: kind, id: t.id }; renderInspector(); }
     const sx = e.clientX, s0 = t.start, e0 = t.end;
@@ -627,6 +712,121 @@
       if (!moved && mode === 'move') seek(Math.max(T, t.start) < t.end && T >= t.start ? T : t.start + 0.01);
       renderTimeline(); renderInspector(); renderOverlay(); save();
     }, { once: true });
+  }
+
+  // ---------- Hoàn tác / xóa / nhân đôi / menu chuột phải ----------
+  const snap = () => JSON.stringify({ clips: E.clips, texts: E.texts, stickers: E.stickers, captions: E.captions, music: { ...E.music, beats: undefined }, keepClipAudio: E.keepClipAudio, clipVolume: E.clipVolume });
+  function record() {
+    const s = snap();
+    if (LAST && s !== LAST) { exitExact(); HIST.push(LAST); if (HIST.length > 80) HIST.shift(); FUT = []; }
+    LAST = s; updUndoBtns();
+  }
+  function updUndoBtns() {
+    const u = $('#tl-undo'), r = $('#tl-redo'), d = $('#tl-del');
+    if (u) u.disabled = !HIST.length;
+    if (r) r.disabled = !FUT.length;
+    if (d) d.disabled = !selItem();
+  }
+  function undoRedo(dir) {
+    stopIfPlaying(); record();
+    const from = dir < 0 ? HIST : FUT, to = dir < 0 ? FUT : HIST;
+    if (!from.length) return toast(dir < 0 ? 'Không còn gì để hoàn tác.' : 'Không còn gì để làm lại.');
+    to.push(LAST);
+    const s = JSON.parse((LAST = from.pop()));
+    const oldFile = E.music.file;
+    Object.assign(E, { clips: s.clips, texts: s.texts, stickers: s.stickers, captions: s.captions, keepClipAudio: s.keepClipAudio, clipVolume: s.clipVolume });
+    E.music = { ...s.music, beats: s.music.file === oldFile ? E.music.beats : [] };
+    if (!selItem()) SEL = null;
+    curSeg = -1; T = Math.min(T, tl().total);
+    renderTimeline(); renderInspector(); renderMusic(); renderCaptions(); renderOverlay(); showFrame();
+    if (E.music.file !== oldFile) { MUSIC = null; if (E.music.file) loadMusic(false); else $('#au').removeAttribute('src'); }
+    clearTimeout(saveTimer);
+    api('/api/edits/' + E.id, { method: 'PUT', body: payload() }).then(() => setStatus('Đã lưu')).catch((e) => toast(e.message, true));
+    updUndoBtns();
+    toast(dir < 0 ? 'Đã hoàn tác (Ctrl+Z)' : 'Đã làm lại (Ctrl+Y)');
+  }
+  function selItem() {
+    if (!SEL) return null;
+    if (SEL.type === 'clip') return E.clips.find((x) => x.id === SEL.id);
+    if (SEL.type === 'text') return E.texts.find((x) => x.id === SEL.id);
+    if (SEL.type === 'sticker') return E.stickers.find((x) => x.id === SEL.id);
+    if (SEL.type === 'cap') return capGroups().find((g) => g[0].s === SEL.id);
+    return null;
+  }
+  const HINT = ' · Ctrl+Z để hoàn tác';
+  function deleteSel() {
+    const it = selItem();
+    if (!it) return;
+    stopIfPlaying();
+    if (SEL.type === 'clip') {
+      const i = E.clips.indexOf(it);
+      E.clips = E.clips.filter((x) => x !== it);
+      const nx = E.clips[Math.min(i, E.clips.length - 1)];
+      SEL = nx ? { type: 'clip', id: nx.id } : null;
+      curSeg = -1; T = Math.min(T, tl().total);
+      toast(`Đã xóa clip ${i + 1}` + HINT);
+    } else if (SEL.type === 'text') { E.texts = E.texts.filter((x) => x !== it); SEL = null; toast('Đã xóa chữ' + HINT); }
+    else if (SEL.type === 'sticker') { E.stickers = E.stickers.filter((x) => x !== it); SEL = null; toast('Đã xóa nhãn dán' + HINT); }
+    else if (SEL.type === 'cap') { E.captions.words = capWords().filter((w) => !it.includes(w)); SEL = null; renderCaptions(); toast('Đã xóa dòng phụ đề' + HINT); }
+    changed();
+  }
+  async function duplicateSel() {
+    const it = selItem();
+    if (!it) return;
+    const nid = () => Math.random().toString(36).slice(2, 10);
+    if (SEL.type === 'clip') {
+      await save(true);
+      const r = await api(`/api/edits/${E.id}/clips/${it.id}/duplicate`, { method: 'POST' });
+      E.clips = r.clips; E.clips.forEach((c) => KNOWN.add(c.id)); curSeg = -1;
+      const i = E.clips.findIndex((c) => c.id === it.id);
+      if (E.clips[i + 1]) SEL = { type: 'clip', id: E.clips[i + 1].id };
+      changed(); toast('Đã nhân đôi clip');
+    } else if (SEL.type === 'text' || SEL.type === 'sticker') {
+      const list = SEL.type === 'text' ? E.texts : E.stickers;
+      const c = { ...it, id: nid(), start: r3(it.end), end: r3(it.end + (it.end - it.start)), full: false };
+      list.push(c); SEL = { type: SEL.type, id: c.id }; changed(); toast('Đã nhân đôi');
+    }
+  }
+  function moveSelToPlayhead() {
+    const it = selItem();
+    if (!it || !(SEL.type === 'text' || SEL.type === 'sticker') || it.full) return;
+    const len = it.end - it.start; it.start = r3(T); it.end = r3(T + len); changed();
+  }
+  function closeCtx() { $('#tl-ctx')?.remove?.call($('#tl-ctx')); }
+  function openCtx(ev, items) {
+    ev.preventDefault(); ev.stopPropagation(); closeCtx();
+    const m = document.createElement('div');
+    m.id = 'tl-ctx'; m.className = 'tl-ctx';
+    m.innerHTML = items.map((x, i) => (x === '-' ? '<hr>' : `<button data-i="${i}" ${x[2] === false ? 'disabled' : ''}>${x[0]}${x[3] ? `<span>${x[3]}</span>` : ''}</button>`)).join('');
+    document.body.appendChild(m);
+    const r = m.getBoundingClientRect();
+    m.style.left = Math.min(ev.clientX, innerWidth - r.width - 8) + 'px';
+    m.style.top = Math.min(ev.clientY, innerHeight - r.height - 8) + 'px';
+    m.onclick = (e) => { const b = e.target.closest('button'); if (!b) return; closeCtx(); items[+b.dataset.i][1](); };
+    setTimeout(() => window.addEventListener('pointerdown', (e) => { if (!m.contains(e.target)) closeCtx(); }, { once: true, capture: true }));
+  }
+  function ctxFor(ev, sel) {
+    SEL = sel; renderTimeline(); renderInspector(); renderOverlay();
+    const it = selItem();
+    if (!it) return;
+    const items = [];
+    if (sel.type === 'clip') {
+      const s = tl().segs.find((x) => x.c.id === it.id);
+      const i = E.clips.indexOf(it);
+      items.push(['✂ Tách tại vạch đỏ', splitAtPlayhead, T > s.start + 0.1 && T < s.end - 0.1, 'S']);
+      items.push(['⧉ Nhân đôi', duplicateSel, true, 'Ctrl+D']);
+      items.push(['◀ Dời lên trước', () => { E.clips.splice(i, 1); E.clips.splice(i - 1, 0, it); curSeg = -1; changed(); }, i > 0]);
+      items.push(['▶ Dời ra sau', () => { E.clips.splice(i, 1); E.clips.splice(i + 1, 0, it); curSeg = -1; changed(); }, i < E.clips.length - 1]);
+      items.push(['⏵ Tua tới đầu clip', () => seek(s.start + 0.001)]);
+    } else if (sel.type === 'cap') {
+      items.push(['⏵ Tua tới dòng này', () => seek(it[0].s + 0.01)]);
+    } else {
+      items.push(['⧉ Nhân đôi', duplicateSel, !it.full, 'Ctrl+D']);
+      items.push(['⇤ Đưa tới vạch đỏ', moveSelToPlayhead, !it.full]);
+      items.push(['⏵ Tua tới đầu khối', () => seek((it.full ? 0 : it.start) + 0.01)]);
+    }
+    items.push('-', ['🗑 Xóa', deleteSel, true, 'Delete']);
+    openCtx(ev, items);
   }
 
   // ---------- Thao tác ----------
@@ -848,13 +1048,7 @@
     $('#c-dup').onclick = async () => { await save(true); const r = await api(`/api/edits/${E.id}/clips/${c.id}/duplicate`, { method: 'POST' }); E.clips = r.clips; curSeg = -1; renderTimeline(); renderInspector(); };
     $('#c-left').onclick = () => set(() => { E.clips.splice(i, 1); E.clips.splice(i - 1, 0, c); });
     $('#c-right').onclick = () => set(() => { E.clips.splice(i, 1); E.clips.splice(i + 1, 0, c); });
-    $('#c-del').onclick = async () => {
-      if (!confirm(`Xóa clip ${i + 1} khỏi dự án?`)) return;
-      await save(true);
-      const r = await api(`/api/edits/${E.id}/clips/${c.id}`, { method: 'DELETE' });
-      E.clips = r.clips; SEL = E.clips[Math.min(i, E.clips.length - 1)] ? { type: 'clip', id: E.clips[Math.min(i, E.clips.length - 1)].id } : null;
-      curSeg = -1; T = Math.min(T, tl().total); renderTimeline(); renderInspector(); renderOverlay(); showFrame();
-    };
+    $('#c-del').onclick = () => { SEL = { type: 'clip', id: c.id }; deleteSel(); };
     $$('[data-preset]', box).forEach((b) => (b.onclick = () => addText(b.dataset.preset)));
   }
 
@@ -1134,11 +1328,16 @@
     if (!box) return;
     E.captions ||= { enabled: true, words: [], style: {} };
     const c = E.captions, st = c.style || {};
+    if (localStorage.capMin === '1') {
+      box.innerHTML = `<div class="row" style="cursor:pointer" id="cp-max-btn"><h3 style="margin:0">💬 Phụ đề</h3>${capWords().length ? `<span class="muted small">${capWords().length} chữ${c.enabled ? '' : ' · đang ẩn'}</span>` : ''}<div class="spacer"></div><button class="small" title="Mở rộng">▾</button></div>`;
+      $('#cp-max-btn').onclick = () => { localStorage.capMin = '0'; renderCaptions(); };
+      return;
+    }
     if (!CAPENG) { box.innerHTML = '<h3>💬 Phụ đề</h3><p class="muted small">Đang kiểm tra…</p>'; CAPENG = await api('/api/captions/engines').catch(() => ({ gemini: false, whisper: {}, styles: {} })); if (!$('#capbox')) return; }
     const styles = CAPENG.styles || {};
     const groups = capGroups();
     const head = `<div class="row"><h3 style="margin:0">💬 Phụ đề</h3><div class="spacer"></div>
-      ${capWords().length ? `<label class="row small" style="margin:0;gap:4px"><input type="checkbox" id="cp-on" ${c.enabled ? 'checked' : ''} style="width:auto"> Hiện trong video</label>` : ''}</div>`;
+      ${capWords().length ? `<label class="row small" style="margin:0;gap:4px"><input type="checkbox" id="cp-on" ${c.enabled ? 'checked' : ''} style="width:auto"> Hiện trong video</label>` : ''}<button class="small" id="cp-min" title="Thu nhỏ">▴</button></div>`;
     const make = `
       <div class="grid g2 mt">
         <label>Nghe từ<select id="cp-src"><option value="clips">Tiếng trong các clip</option><option value="music" ${E.music.file ? '' : 'disabled'}>Nhạc nền / giọng đọc đang chọn</option></select></label>
@@ -1173,6 +1372,7 @@
         <div class="spacer"></div><button class="small" id="cp-redo">Tạo lại</button><button class="small danger" id="cp-clear">Xóa phụ đề</button>
       </div>` : '';
     box.innerHTML = head + (capWords().length ? styleUi : make);
+    $('#cp-min').onclick = () => { localStorage.capMin = '1'; renderCaptions(); };
     const after = (r) => { E.captions = r.captions; renderCaptions(); renderTimeline(); renderOverlay(); };
     const auto = (engine) => busy(engine === 'whisper' ? 'Whisper đang nghe (lần đầu tải mô hình có thể lâu)…' : 'Gemini đang nghe…', async () => {
       await save(true);
@@ -1404,7 +1604,7 @@
       <h3>⬇ Video</h3>
       ${running ? `<div class="small">${esc(job.phase || 'Đang render')} · ${job.pct || 0}%</div><div class="meter mt"><i style="width:${job.pct || 0}%"></i></div>` : ''}
       ${job?.error ? `<div class="small" style="color:var(--bad);white-space:pre-wrap;max-height:120px;overflow:auto">Lỗi: ${esc(job.error)}</div>` : ''}
-      ${E.previewUrl && (!E.finalUrl || job?.preview) ? `<div class="muted small mt">Bản xem thử (540×960):</div><video class="final" controls src="${E.previewUrl}?v=${v}"></video>` : ''}
+      ${E.previewUrl && (!E.finalUrl || job?.preview) && !running ? `<div class="row mt small" style="gap:6px"><span class="muted">Bản xem thử chính xác phát ở khung xem bên trái.</span><button class="small" id="o-xt">▶ Xem lại</button></div>` : ''}
       ${E.finalUrl ? `<video class="final" controls src="${E.finalUrl}?v=${v}"></video>
         <div class="row mt" style="gap:4px">
           <a class="btn" href="${E.finalUrl}" download>⬇ Tải file</a>
@@ -1412,6 +1612,7 @@
         </div>
         ${posts.length ? `<div class="row mt" style="gap:4px;flex-wrap:nowrap"><select id="o-post"><option value="">Gắn vào bài đăng…</option>${posts.map((p) => `<option value="${p.id}">${esc(p.code)} · ${esc(p.productName)}</option>`).join('')}</select><button id="o-attach">Gắn</button></div>` : ''}` : (running ? '' : '<p class="muted small">Chưa xuất video. Bấm "Xuất video" ở trên khi đã ưng.</p>')}
       <p class="muted small mt">Nhớ bật nhãn "Thông tin AI" khi đăng Reels.</p>`;
+    if ($('#o-xt')) $('#o-xt').onclick = () => enterExact(E.previewUrl + '?v=' + Date.now());
     if ($('#o-open')) $('#o-open').onclick = () => api(`/api/edits/${E.id}/open-folder`, { method: 'POST' });
     if ($('#o-attach')) $('#o-attach').onclick = async () => {
       const pid = $('#o-post').value; if (!pid) return toast('Chọn bài đăng trước.', true);
@@ -1442,7 +1643,7 @@
         if (!r.job?.error) {
           toast(r.job?.preview ? 'Đã render bản xem thử' : 'Đã xuất video xong');
           if (r.job?.preview) {
-            const v = $('#outbox video'); if (v) { v.scrollIntoView({ block: 'nearest' }); v.play().catch(() => {}); }
+            enterExact(r.previewUrl + '?v=' + Date.now()); $('#stage').scrollIntoView({ block: 'nearest' });
           }
         }
         return;

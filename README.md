@@ -50,7 +50,7 @@ Chạy trên máy bằng ffmpeg, không tốn tiền API.
 7. **Màu & hiệu ứng từng clip**: 12 bộ lọc (Rực rỡ, Điện ảnh, Cổ điển, Đen trắng…), chỉnh sáng / tương phản / bão hòa / nhiệt độ màu / tối góc. Chuyển động máy quay (từ từ phóng to, lia ngang/dọc), hiệu ứng giật zoom hoặc chớp sáng theo nhịp nhạc, rung, glitch, làm mờ. Tua ngược, dừng hình ở cuối clip.
 8. **★ Nhãn dán** (phím N): 24 nhãn dán có sẵn (mũi tên, khoanh đỏ, SALE, -50%, FREESHIP, Link ở bình luận, MUA NGAY…) hoặc tải ảnh PNG/WebP/GIF động của bạn. Kéo để đặt chỗ, kéo chấm xanh để đổi cỡ, chỉnh xoay, lật, độ trong, hiệu ứng bật lên / nhún / lắc.
 9. **🎬 Tách nhạc từ video** (khung Nhạc nền): lấy tiếng của một video bất kỳ thành mp3, có thể chọn đoạn. Nút "🎵 Lấy tiếng làm nhạc" trong khung clip làm việc này với clip đang chọn.
-10. **Xem thử chính xác** render nhanh bản 540×960 có đủ chuyển cảnh và hiệu ứng.
+10. **Xem thử chính xác** render nhanh bản 540×960 có đủ chuyển cảnh và hiệu ứng, rồi phát ngay trong khung xem chính (nút ▶, tua bằng thước như bình thường). Sửa bất cứ thứ gì sẽ tự quay về xem nhanh.
 11. **💬 Phụ đề** (khung bên phải):
     - Tạo tự động bằng **Gemini** (tốn rất ít phí API) hoặc **Whisper trên máy** (miễn phí; cài một lần bằng `pip install faster-whisper`, lần đầu tải mô hình 0,5–1,5 GB). Nghe từ tiếng trong clip hoặc từ file nhạc nền / giọng đọc.
     - Hoặc nhập file `.srt`, hoặc tự gõ. Xuất `.srt` để dùng ở CapCut / Premiere.
@@ -60,7 +60,9 @@ Chạy trên máy bằng ffmpeg, không tốn tiền API.
 
 Nhóm chuyển cảnh **⚡ Cắt theo đà** (zoom xuyên, zoom lùi, theo đà 4 hướng, lấy nét) dùng thông số của kỹ thuật "cut the curve" trong [HyperFrames](https://github.com/heygen-com/hyperframes) (Apache-2.0): cắt đúng lúc chuyển động nhanh nhất, hai bên cùng hướng và cùng độ nhòe. Cách chia dòng phụ đề học theo [ytb-edit-kit](https://github.com/Mohcen56/ytb-edit-kit) (MIT). **Xuất video** ra file 1080×1920, nằm trong `data/edits/…`; có thể gắn thẳng vào một bài đăng.
 
-Phím tắt: Space phát/dừng · ←/→ lùi/tiến 1 khung (giữ Shift: 1 giây) · S tách clip · T thêm chữ · N chèn nhãn dán · Delete xóa chữ/nhãn dán đang chọn.
+Dòng thời gian: vạch cam là nhịp nhạc (đậm = nhịp chính); chuột phải vào clip, chữ, nhãn dán hay dòng phụ đề để tách, nhân đôi, dời, xóa; nút ↶ ↷ 🗑 ở đầu dòng thời gian.
+
+Phím tắt: Space phát/dừng · ←/→ lùi/tiến 1 khung (giữ Shift: 1 giây) · S tách clip · T thêm chữ · N chèn nhãn dán · Delete/Backspace xóa mục đang chọn (cả clip) · Ctrl+Z hoàn tác · Ctrl+Y làm lại · Ctrl+D nhân đôi · Esc bỏ chọn.
 
 ## 4. Quy trình một bài (dùng API)
 1. **Sản phẩm**: thêm tên, giá, % hoa hồng, đặc điểm, link affiliate, và **ảnh gốc rõ nét**.
