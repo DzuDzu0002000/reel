@@ -1,0 +1,1620 @@
+{
+ "source": "Bối cảnh và ánh sáng: Shisei / wquguru, giấy phép CC0 1.0, lấy theo danh mục mà PoseWear (github.com/atuizz/posewear) công bố.",
+ "assetHost": "https://pwimg.0vo.pro/",
+ "scenes": [
+  {
+   "id": "E001",
+   "name": "Phòng khách hiện đại (ban ngày)",
+   "group": "Trong nhà",
+   "en": "a modern apartment living room with white walls and light oak floorboards, a low grey three-seat fabric sofa against the far wall under a large plain blank canvas, a round oak coffee table pushed close to the sofa, a tall floor lamp in the far right corner, a large floor-to-ceiling window on the left wall with sheer white curtains, and an empty stretch of bare floor in the middle of the room",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E001_above.webp",
+     "i": "o/s/E001_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E001_below.webp",
+     "i": "o/s/E001_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E001_eye.webp",
+     "i": "o/s/E001_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E002",
+   "name": "Phòng khách hiện đại (buổi tối)",
+   "group": "Trong nhà",
+   "en": "a modern apartment living room with white walls and light oak floorboards, a low grey three-seat fabric sofa against the far wall under a large plain blank canvas, a round oak coffee table pushed close to the sofa, a tall floor lamp in the far right corner, a large floor-to-ceiling window on the left wall with sheer white curtains, and an empty stretch of bare floor in the middle of the room",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E002_above.webp",
+     "i": "o/s/E002_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E002_below.webp",
+     "i": "o/s/E002_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E002_eye.webp",
+     "i": "o/s/E002_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E003",
+   "name": "Phòng khách kiểu Á Đông (ban ngày)",
+   "group": "Trong nhà",
+   "en": "a neo-Chinese living room with warm off-white plaster walls and dark walnut floorboards, a long low walnut sofa with straight lines and ivory cushions against the far wall, a wooden lattice screen with a geometric fretwork pattern standing behind the sofa, a round moon-gate-shaped wooden frame on the right wall, a low square walnut tea table by the sofa, paper floor lanterns in both far corners, a tall window with wooden lattice on the left wall, and an empty stretch of bare floor in the middle",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E003_above.webp",
+     "i": "o/s/E003_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E003_below.webp",
+     "i": "o/s/E003_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E003_eye.webp",
+     "i": "o/s/E003_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E004",
+   "name": "Phòng ngủ (sáng sớm)",
+   "group": "Trong nhà",
+   "en": "an adult's bedroom with pale greige walls and light wood floor, a double bed with a low upholstered headboard and neatly made white and oat linen against the far wall, a bedside table and small lamp on each side, a wide window with linen curtains on the left wall, a wooden wardrobe on the right wall, and a large empty area of floor at the foot of the bed",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E004_above.webp",
+     "i": "o/s/E004_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E004_below.webp",
+     "i": "o/s/E004_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E004_eye.webp",
+     "i": "o/s/E004_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E005",
+   "name": "Phòng kiểu Nhật (ban ngày)",
+   "group": "Trong nhà",
+   "en": "a Japanese tatami room with eight tatami mats in the standard layout, white paper shoji sliding screens along the left wall, plain fusuma sliding doors on the right, a tokonoma alcove in the far wall containing only a ceramic vase with one branch and no hanging scroll, natural wood posts and a low wooden ceiling, and the tatami in the centre empty",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E005_above.webp",
+     "i": "o/s/E005_above.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E005_eye.webp",
+     "i": "o/s/E005_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E006",
+   "name": "Bếp mở (ban ngày)",
+   "group": "Trong nhà",
+   "en": "an open home kitchen with matte white flat-front cabinets and a pale stone worktop running along the far wall, an island with a matching stone top on the right side, plain white tiles behind the hob, open shelves with plain white crockery, a window above the sink on the far wall, light oak floor, and open floor between the island and the left edge",
+   "angles": [
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E006_eye.webp",
+     "i": "o/s/E006_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E007",
+   "name": "Ban công thành phố (chiều tà)",
+   "group": "Trong nhà",
+   "en": "a city apartment balcony with grey stone tile floor and a glass balustrade with a slim metal top rail across the far side, potted green plants in plain terracotta pots along the left and right edges, a small round metal bistro table and two chairs at the right edge, and a soft-focus city of generic mid-rise buildings beyond the glass with no recognisable skyline",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E007_above.webp",
+     "i": "o/s/E007_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E007_below.webp",
+     "i": "o/s/E007_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E007_eye.webp",
+     "i": "o/s/E007_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E008",
+   "name": "Quán cà phê (sáng sớm)",
+   "group": "Trong nhà",
+   "en": "a small independent café with white-painted brick walls and a pale terrazzo floor, a light oak service counter with a plain steel espresso machine running along the right wall, open shelves behind it holding plain white cups and unlabelled glass jars, three small round marble tables with bentwood chairs along the left wall under a wide street window, a blank black menu board with nothing written on it on the far wall, hanging plants in the far corners, and an empty patch of terrazzo floor in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E008_above.webp",
+     "i": "o/s/E008_above.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E008_eye.webp",
+     "i": "o/s/E008_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E010",
+   "name": "Văn phòng mở (ban ngày)",
+   "group": "Trong nhà",
+   "en": "an open-plan office floor with a polished concrete floor, white walls and exposed ceiling ducts painted white, rows of light oak desks with plain black monitors switched off and black task chairs along the left and right sides, a full-height window wall on the far side looking onto generic mid-rise buildings with no recognisable skyline, tall potted plants at the ends of the desk rows, and an empty strip of concrete walkway down the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E010_above.webp",
+     "i": "o/s/E010_above.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E010_eye.webp",
+     "i": "o/s/E010_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E011",
+   "name": "Phòng đọc thư viện (ban ngày)",
+   "group": "Trong nhà",
+   "en": "a public library reading room with a high white ceiling and tall arched windows on the left wall, dark wooden floor-to-ceiling bookshelves with plain unlettered book spines lining the far and right walls, two long wooden reading tables with green-shaded brass lamps and empty chairs placed along the left wall under the windows, and an empty stretch of wooden floor in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E011_above.webp",
+     "i": "o/s/E011_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E011_below.webp",
+     "i": "o/s/E011_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E011_eye.webp",
+     "i": "o/s/E011_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E012",
+   "name": "Phòng tranh nền trắng (ban ngày)",
+   "group": "Trong nhà",
+   "en": "a white-cube contemporary art gallery with smooth white walls, a seamless pale grey polished concrete floor and a white ceiling with track spotlights, three large plain colour-field canvases in muted blue, ochre and grey hung far apart on the far wall, one tall plain canvas on the right wall, a low white bench against the left wall, and an empty expanse of concrete floor in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E012_above.webp",
+     "i": "o/s/E012_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E012_below.webp",
+     "i": "o/s/E012_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E012_eye.webp",
+     "i": "o/s/E012_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E013",
+   "name": "Phòng gym (ban ngày)",
+   "group": "Trong nhà",
+   "en": "a modern gym floor with black rubber flooring and dark grey walls, a row of treadmills with dark switched-off screens facing a window wall on the left, a long rack of black dumbbells and a weight bench along the right wall, a squat rack in the far right corner, plain black plates with no numbers, an exposed black ceiling with linear lights, and an empty patch of rubber floor in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E013_above.webp",
+     "i": "o/s/E013_above.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E013_eye.webp",
+     "i": "o/s/E013_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E014",
+   "name": "Phòng tập nhảy (ban ngày)",
+   "group": "Trong nhà",
+   "en": "a dance studio with a pale maple sprung wooden floor and white walls, a floor-to-ceiling mirror wall covering the far wall that reflects only the empty studio and the opposite white wall, a wooden ballet barre fixed along the left wall, a row of tall windows on the right wall, a small black speaker on a shelf in the far right corner, and an empty expanse of wooden floor in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E014_above.webp",
+     "i": "o/s/E014_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E014_below.webp",
+     "i": "o/s/E014_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E014_eye.webp",
+     "i": "o/s/E014_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E015",
+   "name": "Sảnh khách sạn (buổi tối)",
+   "group": "Trong nhà",
+   "en": "a hotel lobby with a double-height ceiling, cream marble floor and walnut-panelled walls, a long reception desk of walnut and brass along the right wall with a blank panel behind it, a low lounge area of two sofas and armchairs around a coffee table against the left wall, a large plain brass ring chandelier overhead, tall potted palms in the far corners, a pair of glass entrance doors in the far wall, and an empty expanse of marble floor in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E015_above.webp",
+     "i": "o/s/E015_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E015_below.webp",
+     "i": "o/s/E015_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E015_eye.webp",
+     "i": "o/s/E015_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E017",
+   "name": "Ngã tư vạch kẻ đường (ban ngày)",
+   "group": "Đường phố",
+   "en": "a wide city street seen from the middle of a zebra crossing, the road completely empty of cars, bicycles and people, white crossing stripes running away from the camera to the far pavement, generic six-storey office and apartment buildings with plain facades lining the left and right sides, traffic lights on plain grey poles at the far corners, plain street trees along both pavements, a vanishing view of more generic buildings with no recognisable skyline, and an empty patch of crossing stripes in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E017_above.webp",
+     "i": "o/s/E017_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E017_below.webp",
+     "i": "o/s/E017_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E017_eye.webp",
+     "i": "o/s/E017_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E018",
+   "name": "Ngã tư vạch kẻ đường (đêm mưa)",
+   "group": "Đường phố",
+   "en": "a wide city street seen from the middle of a zebra crossing, the road completely empty of cars, bicycles and people, white crossing stripes running away from the camera to the far pavement, generic six-storey office and apartment buildings with plain facades lining the left and right sides, traffic lights on plain grey poles at the far corners, plain street trees along both pavements, a vanishing view of more generic buildings with no recognisable skyline, and an empty patch of crossing stripes in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E018_above.webp",
+     "i": "o/s/E018_above.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E018_eye.webp",
+     "i": "o/s/E018_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E019",
+   "name": "Hẻm sau phố (buổi tối)",
+   "group": "Đường phố",
+   "en": "a narrow city back alley between two five-storey brick buildings, rusty fire escapes and air-conditioning units on the left wall, plain grey metal back doors and closed lidded bins along the right wall, black pipes running up the walls, cables strung overhead between the buildings, a damp cobbled and asphalt ground, a brighter street visible at the far end, and an empty stretch of alley ground in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E019_above.webp",
+     "i": "o/s/E019_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E019_below.webp",
+     "i": "o/s/E019_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E019_eye.webp",
+     "i": "o/s/E019_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E020",
+   "name": "Phố đèn neon (buổi tối)",
+   "group": "Đường phố",
+   "en": "a narrow pedestrian shopping street at night lined on the left and right with small two- and three-storey shops whose shutters are half down, each shopfront crowned by a blank signboard and a plain neon tube shape in a single colour — circles, bars and arcs in pink, cyan and amber — with no letters, characters or symbols, paper-free shop windows showing only soft light, strings of bare bulbs crossing overhead, wet stone paving running to the far end, and an empty patch of paving in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E020_above.webp",
+     "i": "o/s/E020_above.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E020_eye.webp",
+     "i": "o/s/E020_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E021",
+   "name": "Phố kiểu Hồng Kông (buổi tối)",
+   "group": "Đường phố",
+   "en": "a dense Hong Kong-style street of narrow twelve-storey tenement blocks with balconies, window grilles and air-conditioning units packed along the left and right sides, many blank rectangular signboards in plain colours jutting out over the street on metal brackets with no characters or letters on them, ground-floor shops with rolled-down shutters, a plain asphalt road with no vehicles, no people and no tram tracks running to the far end, and an empty patch of road in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E021_above.webp",
+     "i": "o/s/E021_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E021_below.webp",
+     "i": "o/s/E021_below.webp"
+    }
+   ]
+  },
+  {
+   "id": "E022",
+   "name": "Ngõ phố cổ (ban ngày)",
+   "group": "Đường phố",
+   "en": "a Shanghai-style shikumen lilong lane, two-storey grey brick terraced houses with red brick bands lining the left and right sides, black-lacquered wooden doors in carved stone door frames with no inscriptions, bamboo laundry poles with a few plain cloths hanging high up from upper windows, potted plants beside the doorsteps, a stone-paved lane running to an arched passage at the far end, and an empty patch of paving in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E022_above.webp",
+     "i": "o/s/E022_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E022_below.webp",
+     "i": "o/s/E022_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E022_eye.webp",
+     "i": "o/s/E022_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E023",
+   "name": "Phố dốc có bậc thang (ban ngày)",
+   "group": "Đường phố",
+   "en": "a steep residential stepped street climbing away from the camera between small plastered houses painted in faded cream, ochre and pale blue, potted plants and a few bicycles leaning on the walls along the left and right sides, a plain iron handrail running up the left side, rooftops and a strip of sky above the top of the steps, and an empty flat landing of paving stones in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E023_above.webp",
+     "i": "o/s/E023_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E023_below.webp",
+     "i": "o/s/E023_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E023_eye.webp",
+     "i": "o/s/E023_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E024",
+   "name": "Lối đi công viên (sáng sớm)",
+   "group": "Đường phố",
+   "en": "a paved path through a city park curving gently away from the camera, mature broadleaf trees and neat lawns on the left and right, plain wooden slatted benches on black iron legs along the left edge, a black iron lamp post on the right, a low hedge in the middle distance, glimpses of generic mid-rise buildings above the trees with no recognisable skyline, and an empty patch of path in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E024_above.webp",
+     "i": "o/s/E024_above.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E024_eye.webp",
+     "i": "o/s/E024_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E025",
+   "name": "Sân thượng (chiều tà)",
+   "group": "Đường phố",
+   "en": "a city rooftop terrace with grey hardwood decking, a waist-high glass balustrade across the far edge, large planters with ornamental grasses along the left and right edges, two low outdoor sofas and a coffee table against the right edge, festoon bulbs strung on posts above the edges, a soft-focus city of generic towers beyond the glass with no recognisable skyline, and an empty patch of decking in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E025_above.webp",
+     "i": "o/s/E025_above.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E025_eye.webp",
+     "i": "o/s/E025_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E026",
+   "name": "Sân bóng rổ ngoài trời (ban ngày)",
+   "group": "Đường phố",
+   "en": "an outdoor public basketball court with a green and red acrylic surface and white painted lines, a basketball hoop with a plain white backboard and no markings at the far end, a tall chain-link fence around the left and right sides, floodlight poles at the corners, generic mid-rise apartment blocks beyond the fence with no recognisable skyline, and an empty patch of court surface in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E026_above.webp",
+     "i": "o/s/E026_above.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E026_eye.webp",
+     "i": "o/s/E026_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E027",
+   "name": "Đường dạo ven sông (chiều tà)",
+   "group": "Đường phố",
+   "en": "a wide riverside promenade of pale stone paving, a black iron railing along the right edge with a calm wide river beyond, a row of tall street lamps and young trees along the left edge, low stone benches between the trees, the far bank showing a low line of generic mid-rise buildings with no recognisable skyline, the promenade running straight into the distance, and an empty patch of paving in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E027_above.webp",
+     "i": "o/s/E027_above.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E027_eye.webp",
+     "i": "o/s/E027_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E028",
+   "name": "Trạm chờ xe buýt (đêm mưa)",
+   "group": "Đường phố",
+   "en": "a city pavement beside a modern glass bus shelter standing along the left edge, a slim steel frame and a plain glass roof, a narrow bench inside, a blank lit panel on the shelter's end with no advert, timetable or lettering, a kerb and an empty road on the right, generic apartment buildings across the road, and an empty patch of pavement in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E028_above.webp",
+     "i": "o/s/E028_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E028_below.webp",
+     "i": "o/s/E028_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E028_eye.webp",
+     "i": "o/s/E028_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E029",
+   "name": "Đường mòn trong rừng (mùa hè)",
+   "group": "Thiên nhiên",
+   "en": "a temperate mixed forest of tall beech and oak trees, a packed-earth footpath about two metres wide running straight from the camera into the far distance, thick trunks and green undergrowth of ferns along the left and right edges, the canopy closing overhead with gaps of sky, the path fading into green depth far ahead, and a clear walkable stretch of bare earth path in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E029_above.webp",
+     "i": "o/s/E029_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E029_below.webp",
+     "i": "o/s/E029_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E029_eye.webp",
+     "i": "o/s/E029_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E030",
+   "name": "Rừng tre (ban ngày)",
+   "group": "Thiên nhiên",
+   "en": "a dense grove of tall green moso bamboo, straight culms rising close together along the left and right sides of a narrow earth path covered with dry bamboo leaves, the path leading straight ahead and curving slightly right in the far distance, the bamboo tops meeting high overhead with slivers of sky, no lanterns or fences, and a clear walkable patch of leaf-covered path in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E030_above.webp",
+     "i": "o/s/E030_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E030_below.webp",
+     "i": "o/s/E030_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E030_eye.webp",
+     "i": "o/s/E030_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E031",
+   "name": "Rừng hoa anh đào (mùa xuân)",
+   "group": "Thiên nhiên",
+   "en": "a grove of old cherry trees in full pale pink bloom on a gentle grassy slope, the trees standing in loose rows on the left and right with their branches arching over a wide gravel path, fallen petals scattered on the path and the grass, more blossoming trees fading into the far distance, no lanterns, no tents, no buildings, and a clear walkable patch of petal-strewn gravel path in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E031_above.webp",
+     "i": "o/s/E031_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E031_below.webp",
+     "i": "o/s/E031_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E031_eye.webp",
+     "i": "o/s/E031_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E032",
+   "name": "Sườn núi biển mây (bình minh)",
+   "group": "Thiên nhiên",
+   "en": "a broad grassy and rocky mountain summit ridge above the tree line, the ridge running straight away from the camera and dropping steeply on the left and right, a range of rugged unnamed peaks stretching across the far distance below the horizon, scattered grey rocks and low alpine grass on the ridge, no cairns, no signposts, no huts, and a clear walkable patch of flat ground on the ridge crest in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E032_above.webp",
+     "i": "o/s/E032_above.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E032_eye.webp",
+     "i": "o/s/E032_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E033",
+   "name": "Cánh đồng tuyết (trời nắng)",
+   "group": "Thiên nhiên",
+   "en": "a wide open snowfield of smooth untouched snow, a few snow-laden spruce trees at the left edge, a low snow-covered rocky rise at the right edge, the snow plain stretching to a line of snowy mountains in the far distance, the snow surface showing gentle wind ripples but no footprints, no ski tracks, no poles, and a clear walkable patch of smooth firm snow in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E033_above.webp",
+     "i": "o/s/E033_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E033_below.webp",
+     "i": "o/s/E033_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E033_eye.webp",
+     "i": "o/s/E033_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E034",
+   "name": "Ruộng bậc thang (lúa xanh)",
+   "group": "Thiên nhiên",
+   "en": "hillside rice terraces with curving stepped paddies of young bright green rice descending away from the camera and wrapping around the slope, a grassy earth bund about a metre wide running straight ahead along the top terrace, steeper terraced slopes rising on the left, the terraces falling away into a valley on the right, forested hills in the far distance, no huts, no farmers, no power lines, and a clear walkable patch of the grassy bund in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E034_above.webp",
+     "i": "o/s/E034_above.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E034_eye.webp",
+     "i": "o/s/E034_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E035",
+   "name": "Cánh đồng hoa hướng dương",
+   "group": "Thiên nhiên",
+   "en": "a large field of tall sunflowers in full bloom, the flower heads all facing the camera, dense rows of sunflowers about 1.5 metres tall filling the left and right sides and stretching to the horizon, a mown grass path about three metres wide cut straight through the field away from the camera, a line of trees on the far horizon, no buildings, no signs, and a clear walkable patch of mown grass path in the centre about 4 metres from the camera with no sunflowers standing in it",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E035_above.webp",
+     "i": "o/s/E035_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E035_below.webp",
+     "i": "o/s/E035_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E035_eye.webp",
+     "i": "o/s/E035_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E036",
+   "name": "Đồi cát (hoàng hôn)",
+   "group": "Thiên nhiên",
+   "en": "a sea of smooth orange sand dunes, a tall dune with a sharp curving crest rising on the left, lower rolling dunes on the right, rows of dunes receding to the horizon far ahead, fine wind ripples on the sand and no footprints, no vegetation, no camels, no vehicles, and a clear walkable patch of flat rippled sand in a shallow hollow in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E036_above.webp",
+     "i": "o/s/E036_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E036_below.webp",
+     "i": "o/s/E036_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E036_eye.webp",
+     "i": "o/s/E036_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E037",
+   "name": "Hồ dưới chân thác (ban ngày)",
+   "group": "Thiên nhiên",
+   "en": "a waterfall about 12 metres high pouring down a mossy dark rock cliff in the far centre into a clear green pool, the pool filling the middle distance, wet ferns and moss on rock walls along the left and right, a broad flat bank of dry grey slate in the foreground at the near edge of the pool, nothing built and no railings, and a clear walkable patch of flat dry slate in the centre about 4 metres from the camera, well back from the water",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E037_above.webp",
+     "i": "o/s/E037_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E037_below.webp",
+     "i": "o/s/E037_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E037_eye.webp",
+     "i": "o/s/E037_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E038",
+   "name": "Bến gỗ hồ trên núi (sáng sớm)",
+   "group": "Thiên nhiên",
+   "en": "a short wooden dock of weathered grey planks running straight out from a pebble shore into a calm glacial lake of milky turquoise water, the dock ending about 10 metres ahead, a single plain red wooden canoe with no markings resting on the water tied at the left side of the dock, dense dark green fir forest along the left and right shores, steep grey rock mountains with snow in their gullies rising behind the lake across the far side and reflected in the still water, no buildings, no signs, and a clear walkable stretch of dock planks in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E038_above.webp",
+     "i": "o/s/E038_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E038_below.webp",
+     "i": "o/s/E038_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E038_eye.webp",
+     "i": "o/s/E038_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E039",
+   "name": "Vách đá nhìn ra biển (trời nắng)",
+   "group": "Thiên nhiên",
+   "en": "the flat grassy top of a high pale limestone sea cliff on a tropical coast, short green grass and a few low wind-bent shrubs on the headland, the cliff edge running straight across the view about 12 metres ahead with a low weathered wooden post-and-rail fence along it, beyond the edge a vast turquoise and deep blue sea far below and the straight horizon, a second rugged limestone headland with sheer white cliff faces and green tops rising from the sea at the right, a pandanus tree leaning at the left edge, no buildings, no boats, and a clear walkable patch of short grass in the centre about 4 metres from the camera, well back from the fence and the edge",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E039_above.webp",
+     "i": "o/s/E039_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E039_below.webp",
+     "i": "o/s/E039_below.webp"
+    }
+   ]
+  },
+  {
+   "id": "E040",
+   "name": "Vách đá nhìn ra biển (hoàng hôn)",
+   "group": "Thiên nhiên",
+   "en": "the flat grassy top of a high pale limestone sea cliff on a tropical coast, short green grass and a few low wind-bent shrubs on the headland, the cliff edge running straight across the view about 12 metres ahead with a low weathered wooden post-and-rail fence along it, beyond the edge a vast turquoise and deep blue sea far below and the straight horizon, a second rugged limestone headland with sheer white cliff faces and green tops rising from the sea at the right, a pandanus tree leaning at the left edge, no buildings, no boats, and a clear walkable patch of short grass in the centre about 4 metres from the camera, well back from the fence and the edge",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E040_above.webp",
+     "i": "o/s/E040_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E040_below.webp",
+     "i": "o/s/E040_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E040_eye.webp",
+     "i": "o/s/E040_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E041",
+   "name": "Bãi cát trắng rặng dừa (giờ vàng)",
+   "group": "Thiên nhiên",
+   "en": "a tropical beach of fine white sand, clear turquoise shallow water lapping gently about 10 metres ahead and turning deep blue toward the straight horizon, three tall coconut palms leaning out over the sand from the left edge with their fronds overhead, dense green tropical foliage along the right edge, a small low green island on the horizon at the far left, no umbrellas, no loungers, no boats, no huts, and a clear walkable patch of smooth dry white sand in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E041_above.webp",
+     "i": "o/s/E041_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E041_below.webp",
+     "i": "o/s/E041_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E041_eye.webp",
+     "i": "o/s/E041_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E042",
+   "name": "Cầu gỗ trên mặt nước (hoàng hôn)",
+   "group": "Thiên nhiên",
+   "en": "a wide boardwalk of weathered pale teak planks raised on wooden piles over a clear turquoise lagoon, the boardwalk running straight ahead from the camera and ending at a square deck about 25 metres away, simple wooden handrails along both sides, two thatched-roof overwater bungalows on stilts standing in the lagoon at the left and one at the right in the middle distance, each joined by its own short walkway, the lagoon shading from pale turquoise to deep blue at the straight horizon, a low green island ridge at the far right, no boats, no people, no signs, and a clear walkable stretch of boardwalk planks in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E042_above.webp",
+     "i": "o/s/E042_above.webp"
+    }
+   ]
+  },
+  {
+   "id": "E044",
+   "name": "Xích đu giữa rừng (sương sớm)",
+   "group": "Thiên nhiên",
+   "en": "a wooden viewing deck at the edge of a deep jungle valley: a deck of dark weathered planks in the foreground ending in a sturdy wooden railing about 7 metres ahead, beyond it a steep river valley filled with dense green jungle and coconut palms, misty forested ridges layered into the distance, a tall frame of two thick timber posts at the far left edge of the deck with a rope swing hanging still beside the railing, a thatched shade roof at the right edge, no people, no signs, and a clear walkable patch of deck planks in the centre about 4 metres from the camera, the swing well to the left and nothing hanging in the centre",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E044_above.webp",
+     "i": "o/s/E044_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E044_below.webp",
+     "i": "o/s/E044_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E044_eye.webp",
+     "i": "o/s/E044_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E045",
+   "name": "Hẻm tường trắng cửa xanh (ban ngày)",
+   "group": "Thiên nhiên",
+   "en": "a narrow stepped lane in an original whitewashed island village: smooth white-painted walls of cubic houses with rounded edges on the left and right, doors and window shutters painted deep blue, a cascade of magenta bougainvillea spilling over a wall on the left, a few terracotta pots with green plants along the steps, the lane paved in grey stone with white-painted joints rising gently in shallow steps away from the camera and opening at the far end to a glimpse of deep blue sea and sky, flat roofs only, no domes, no bell towers, no churches, no signs, and a clear walkable landing of paving in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E045_above.webp",
+     "i": "o/s/E045_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E045_below.webp",
+     "i": "o/s/E045_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E045_eye.webp",
+     "i": "o/s/E045_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E047",
+   "name": "Lối đi hàng cây bách (giờ vàng)",
+   "group": "Thiên nhiên",
+   "en": "a pale gravel country road winding gently away from the camera between two rows of tall slender dark cypress trees, rolling green and golden hills of farmland stretching to the left and right, a lone original stone farmhouse with a terracotta roof on a low hilltop at the far end where the road leads, a low dry-stone wall along the right edge of the road, no cars, no signs, no power lines, and a clear walkable stretch of gravel road in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E047_above.webp",
+     "i": "o/s/E047_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E047_below.webp",
+     "i": "o/s/E047_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E047_eye.webp",
+     "i": "o/s/E047_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E048",
+   "name": "Tứ hợp viện (ban ngày)",
+   "group": "Cổ điển",
+   "en": "the inner courtyard of an original Qing-dynasty Beijing-style siheyuan, seen from just inside the chuihua gate: grey brick paving laid in a square pattern, the single-storey main hall across the far side raised on a low stone plinth with three red-lacquered timber bays, carved wooden lattice doors and windows backed with white paper, grey tile gable roof with curved ridge ends and a covered veranda with red columns, matching side wing halls on the left and right with their own lattice doors and verandas, a covered corridor joining the corners, a crabapple tree in a square bed at the left edge and a large glazed water vat at the right edge, and an empty patch of brick paving in the centre about four metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E048_above.webp",
+     "i": "o/s/E048_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E048_below.webp",
+     "i": "o/s/E048_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E048_eye.webp",
+     "i": "o/s/E048_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E049",
+   "name": "Làng sông nước (ban ngày)",
+   "group": "Cổ điển",
+   "en": "a lane in an original Ming–Qing Jiangnan water town: a narrow canal of still green water running along the left edge with a stone embankment and granite mooring posts, two-storey whitewashed houses with black timber window frames and dark grey tile roofs lining the far side of the canal, stepped horse-head gable walls rising between them, a humpbacked single-arch stone bridge crossing the canal in the far distance, a wooden-shuttered shopfront with a blank wooden signboard and two unlit red paper lanterns on the right, granite flagstone paving along the lane, a small wooden boat moored empty against the left bank, and an empty stretch of flagstones in the centre about four metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E049_above.webp",
+     "i": "o/s/E049_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E049_below.webp",
+     "i": "o/s/E049_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E049_eye.webp",
+     "i": "o/s/E049_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E050",
+   "name": "Hành lang vườn cổ (ban ngày)",
+   "group": "Cổ điển",
+   "en": "an original classical Suzhou-style private garden seen from a covered walkway: a covered corridor with dark red timber columns, a grey tile roof and low built-in wooden bench railings running along the right edge, a whitewashed garden wall on the right pierced by ornamental leak windows with grey tile lattice, a pond with taihu rocks and lotus leaves along the left edge, a small hexagonal pavilion with upturned eaves standing on rocks across the pond at the far side, bamboo and a pine behind it, a grey brick-paved terrace where the corridor opens out, and an empty patch of paving in the centre about four metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E050_above.webp",
+     "i": "o/s/E050_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E050_below.webp",
+     "i": "o/s/E050_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E050_eye.webp",
+     "i": "o/s/E050_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E051",
+   "name": "Phố cổ Nhật Bản (sáng sớm)",
+   "group": "Cổ điển",
+   "en": "a street in an original Edo-period Japanese town: packed earth road with a shallow stone gutter on each side, two-storey wooden machiya townhouses with dark lattice fronts, low second floors with mushiko plastered windows, black-tiled roofs and deep eaves lining the left and right, plain indigo noren curtains with no crest and no lettering hanging over the shop entrances, a wooden fire-water barrel stack at the right edge, a wooden kido gate frame closing the far end of the street with tiled roofs beyond, and an empty patch of earth road in the centre about four metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E051_above.webp",
+     "i": "o/s/E051_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E051_below.webp",
+     "i": "o/s/E051_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E051_eye.webp",
+     "i": "o/s/E051_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E052",
+   "name": "Quán trà cổ (ban ngày)",
+   "group": "Cổ điển",
+   "en": "the interior of an original Song-dynasty teahouse: plain unpainted timber posts and beams, whitewashed walls, a wide window opening on the left wall with rolled-up bamboo blinds looking onto a green willow outside, a long wooden serving counter across the far wall with a charcoal brazier, black-glazed tea bowls and a stack of lacquered trays, square wooden tables with long benches placed along the left and right walls, a plain undecorated paper folding screen in the far right corner, stone-paved floor, and an empty patch of floor in the centre about four metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E052_above.webp",
+     "i": "o/s/E052_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E052_below.webp",
+     "i": "o/s/E052_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E052_eye.webp",
+     "i": "o/s/E052_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E053",
+   "name": "Thư phòng cổ (ban ngày)",
+   "group": "Cổ điển",
+   "en": "an original Ming-dynasty scholar's study: a large plain huanghuali painting table with a brush pot, an inkstone and a few rolled scrolls standing against the far wall, a low-backed official's armchair behind it, an open bookcase of plain huali wood on the right wall stacked with thread-bound books in blue cloth cases with no visible titles, a round moon window with wooden lattice on the left wall looking onto bamboo, a blank plain silk scroll hanging on the far wall, a pair of tall wooden candle stands in the far corners, polished grey square floor tiles, and an empty patch of floor in the centre about four metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E053_below.webp",
+     "i": "o/s/E053_below.webp"
+    }
+   ]
+  },
+  {
+   "id": "E054",
+   "name": "Phố làng châu Âu cổ (ban ngày)",
+   "group": "Cổ điển",
+   "en": "a street in an original 14th-century Northern European village: an uneven cobbled street curving gently away, two-storey half-timbered houses with dark oak framing, cream wattle-and-daub infill, jettied upper floors and steep thatched or clay-tile roofs lining the left and right, small leaded windows with diamond panes, a timber well with a wooden roof at the left edge, stacked firewood and a wooden cart at the right edge, wooded hills beyond the far end of the street with no church spire or tower, and an empty patch of cobbles in the centre about four metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E054_above.webp",
+     "i": "o/s/E054_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E054_below.webp",
+     "i": "o/s/E054_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E054_eye.webp",
+     "i": "o/s/E054_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E063",
+   "name": "Phông trắng (sáng, sạch)",
+   "group": "Studio",
+   "en": "a large photographic studio white cyclorama, a smooth matte white curved wall that sweeps seamlessly into a matte white floor with no visible corner or seam, the white surface filling the whole background and both edges of the frame, the floor-to-wall curve forming a soft gradient band far behind the standing spot, nothing else in frame, and a clear patch of plain white floor in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E063_below.webp",
+     "i": "o/s/E063_below.webp"
+    }
+   ]
+  },
+  {
+   "id": "E064",
+   "name": "Phông giấy xám",
+   "group": "Studio",
+   "en": "a photographic studio set of a wide roll of neutral mid-grey seamless backdrop paper hanging from far above the frame and sweeping in a smooth curve onto the floor toward the camera, the neutral mid-grey paper filling the whole background and both edges of the frame with a uniform matte surface, no creases or tears, the same paper continuing under the standing spot, nothing else in frame, and a clear patch of plain neutral mid-grey paper floor in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E064_above.webp",
+     "i": "o/s/E064_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E064_below.webp",
+     "i": "o/s/E064_below.webp"
+    }
+   ]
+  },
+  {
+   "id": "E065",
+   "name": "Phông đen (tối)",
+   "group": "Studio",
+   "en": "a photographic studio set of matte black seamless backdrop paper sweeping in a smooth curve from the background onto the floor, the black filling the whole background and both edges of the frame and fading to pure black toward the top and sides, the matte black floor faintly visible in front, nothing else in frame, and a clear patch of matte black floor in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E065_above.webp",
+     "i": "o/s/E065_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E065_below.webp",
+     "i": "o/s/E065_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E065_eye.webp",
+     "i": "o/s/E065_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E066",
+   "name": "Phông vải vẽ tay (ánh sáng chân dung cổ điển)",
+   "group": "Studio",
+   "en": "a photographic studio set of a large hand-painted canvas backdrop with a soft mottled cloudy pattern in muted olive grey and brown tones, darker at the edges and lighter behind the centre, the canvas filling the whole background and both edges of the frame and draping in a smooth sweep onto the floor toward the camera, no visible hem, frame or pattern of recognisable shapes, nothing else in frame, and a clear patch of plain canvas floor in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E066_above.webp",
+     "i": "o/s/E066_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E066_below.webp",
+     "i": "o/s/E066_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E066_eye.webp",
+     "i": "o/s/E066_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E067",
+   "name": "Studio ánh sáng cửa sổ (nắng sớm)",
+   "group": "Studio",
+   "en": "a daylight photo studio with a plain warm white plaster far wall filling the background, a tall floor-to-ceiling window along the left wall covered by sheer white curtains that hang straight and let light through but show no view outside, a pale bleached wood floor running from the window to the right edge, the right side plain white wall, no furniture, no plants, no equipment, and a clear patch of plain wood floor in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E067_above.webp",
+     "i": "o/s/E067_above.webp"
+    },
+    {
+     "label": "Nhìn từ dưới",
+     "en": "low angle, from below",
+     "t": "s/t/E067_below.webp",
+     "i": "o/s/E067_below.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E067_eye.webp",
+     "i": "o/s/E067_eye.webp"
+    }
+   ]
+  },
+  {
+   "id": "E068",
+   "name": "Studio đèn màu (hồng và xanh)",
+   "group": "Studio",
+   "en": "a photographic studio set of light grey seamless backdrop paper sweeping in a smooth curve onto the floor, the backdrop filling the whole background and both edges of the frame, washed with coloured light so the left half of the backdrop glows magenta and the right half glows teal, the two colours blending softly in a vertical band behind the standing spot, the floor picking up both colours, no lamps or stands visible, nothing else in frame, and a clear patch of grey seamless floor in the centre about 4 metres from the camera",
+   "angles": [
+    {
+     "label": "Nhìn từ trên",
+     "en": "high angle, from above",
+     "t": "s/t/E068_above.webp",
+     "i": "o/s/E068_above.webp"
+    },
+    {
+     "label": "Ngang tầm mắt",
+     "en": "eye-level view",
+     "t": "s/t/E068_eye.webp",
+     "i": "o/s/E068_eye.webp"
+    }
+   ]
+  }
+ ],
+ "lights": [
+  {
+   "id": "L001",
+   "name": "Xanh trước bình minh",
+   "group": "Thời điểm trong ngày",
+   "en": "before sunrise, no direct sun; soft shadowless cool blue light from the whole sky, slightly brighter toward the horizon behind image-right, very low contrast, about 9000 K"
+  },
+  {
+   "id": "L002",
+   "name": "Nắng xiên lúc mặt trời mọc",
+   "group": "Thời điểm trong ngày",
+   "en": "the sun just above the horizon at image-left, 5 degrees high, warm orange direct light raking across the mannequin from its right side, very long cast shadow stretching to image-right across the ground, cool blue sky fill on the shadow side"
+  },
+  {
+   "id": "L003",
+   "name": "Nắng xiên buổi sáng",
+   "group": "Thời điểm trong ngày",
+   "en": "mid-morning sun 35 degrees high from image-left and slightly in front, clear neutral-warm daylight about 5000 K, crisp shadows, cast shadow falling back and to image-right at medium length, clear blue sky"
+  },
+  {
+   "id": "L004",
+   "name": "Nắng gắt giữa trưa",
+   "group": "Thời điểm trong ngày",
+   "en": "midday sun almost straight overhead, hard white light, short dark shadow pooled directly under the mannequin's feet, deep shadows under the head's brow line, chin and arms, bright top of the head and shoulders, about 5500 K"
+  },
+  {
+   "id": "L005",
+   "name": "Nắng xiên buổi chiều",
+   "group": "Thời điểm trong ngày",
+   "en": "mid-afternoon sun 30 degrees high from image-right and slightly behind the mannequin, warm-neutral light about 4800 K, the mannequin's left edge lit and most of the front in soft shadow, shadow falling forward toward the camera and to image-left"
+  },
+  {
+   "id": "L007",
+   "name": "Giờ vàng, ngược sáng",
+   "group": "Thời điểm trong ngày",
+   "en": "golden hour, the sun 8 degrees high directly behind the mannequin just outside the frame, a bright golden rim of light along the head, shoulders and arm edges, the front in soft warm shade lifted by sky light, long shadow running toward the camera, gentle haze"
+  },
+  {
+   "id": "L008",
+   "name": "Ánh hoàng hôn",
+   "group": "Thời điểm trong ngày",
+   "en": "just after sunset, no direct sun, the sky behind image-right glowing orange and pink fading to violet above, soft directional warm-pink light from image-right with a cool violet fill from above, very soft shadows"
+  },
+  {
+   "id": "L009",
+   "name": "Chạng vạng (giờ xanh)",
+   "group": "Thời điểm trong ngày",
+   "en": "blue hour twenty minutes after sunset, deep blue sky with a faint warm band at the horizon, even soft cool light about 10000 K from the sky, the mannequin in low-contrast blue tones"
+  },
+  {
+   "id": "L010",
+   "name": "Ánh trăng",
+   "group": "Thời điểm trong ngày",
+   "en": "night under a full moon 40 degrees high from image-left, dim cool silver-blue directional light with soft-edged shadows to image-right, dark navy sky with a few stars, the shadow side almost black"
+  },
+  {
+   "id": "L011",
+   "name": "Trời âm u, ánh sáng dịu",
+   "group": "Thời điểm trong ngày",
+   "en": "a fully overcast white-grey sky, soft even light from above with no direct sun and no distinct shadows, only a faint soft contact shadow under the feet, neutral 6500 K"
+  },
+  {
+   "id": "L012",
+   "name": "Trước cơn giông",
+   "group": "Thời điểm trong ngày",
+   "en": "dark slate-grey storm clouds filling the sky, a single break in the clouds at image-left letting a shaft of pale sunlight fall on the mannequin, bright figure against a dark sky, dry ground"
+  },
+  {
+   "id": "L013",
+   "name": "Ánh sáng cửa sổ dịu",
+   "group": "Không gian",
+   "en": "soft indirect daylight from a large window at image-left, no direct sun, the mannequin's right side brightly lit falling off gradually to shadow on its left side, the far wall darker, soft shadow edge"
+  },
+  {
+   "id": "L014",
+   "name": "Nắng rọi qua cửa sổ",
+   "group": "Không gian",
+   "en": "direct afternoon sun through the window at image-left falling as a sharp-edged bright rectangle across the mannequin's torso and onto the floor, the rest of the room in dim warm bounce light, hard contrast"
+  },
+  {
+   "id": "L015",
+   "name": "Sọc sáng qua rèm lá sách",
+   "group": "Không gian",
+   "en": "hard sunlight through half-open venetian blinds at image-left, parallel slanted stripes of light and shadow across the mannequin, the sphere and the back wall, warm 4500 K"
+  },
+  {
+   "id": "L016",
+   "name": "Ánh sáng qua rèm voan",
+   "group": "Không gian",
+   "en": "bright daylight glowing through white sheer curtains directly behind the mannequin, the mannequin softly backlit with a light halo on its outline, its front in gentle low-contrast shade, airy high-key mood"
+  },
+  {
+   "id": "L017",
+   "name": "Ánh sáng giếng trời",
+   "group": "Không gian",
+   "en": "soft daylight falling straight down from a skylight above, bright tops of the head and shoulders, the sphere lit on top, a soft round pool of light on the floor around the feet, the room edges dark"
+  },
+  {
+   "id": "L018",
+   "name": "Ánh sáng ở cửa phòng tối",
+   "group": "Không gian",
+   "en": "daylight entering only through an open doorway at image-right, strong side light on the mannequin's left side, the rest of the figure falling into deep shadow, the room around almost black, painterly chiaroscuro"
+  },
+  {
+   "id": "L019",
+   "name": "Trong bóng râm tòa nhà",
+   "group": "Không gian",
+   "en": "soft cool light from the open sky above and in front, no direct sun on the mannequin, very soft shadows, the sunlit background behind brighter and warmer than the figure"
+  },
+  {
+   "id": "L020",
+   "name": "Nắng lốm đốm dưới tán cây",
+   "group": "Không gian",
+   "en": "midday sun filtering through the leaves above, scattered round bright dapples of sunlight on the mannequin, the sphere and the ground, the rest in soft green-tinted shade"
+  },
+  {
+   "id": "L021",
+   "name": "Phản sáng nền tuyết",
+   "group": "Không gian",
+   "en": "bright winter sun from image-left at 25 degrees with strong light bouncing up from the white snow, the shadow side and the undersides of the arms and chin filled brightly, very bright overall, cool blue shadows on the snow"
+  },
+  {
+   "id": "L022",
+   "name": "Phản sáng mặt nước",
+   "group": "Không gian",
+   "en": "sun from behind the mannequin reflecting off rippling water in front, moving bright caustic ripple patterns projected onto the mannequin's front and the sphere, soft overall light"
+  },
+  {
+   "id": "L023",
+   "name": "Ngược sáng ở cửa hầm",
+   "group": "Không gian",
+   "en": "the bright daylit tunnel opening behind the mannequin, the figure nearly silhouetted with a thin bright outline, light reflecting along the tunnel floor toward the camera, front very dark"
+  },
+  {
+   "id": "L024",
+   "name": "Đèn bàn ánh vàng ấm",
+   "group": "Đèn & nguồn sáng",
+   "en": "the only light is the warm 2700 K table lamp at image-left at waist height, strong warm fall-off across the mannequin from image-left to near darkness at image-right, the rest of the study dark, soft-edged shadow on the wall to image-right"
+  },
+  {
+   "id": "L025",
+   "name": "Đèn huỳnh quang văn phòng",
+   "group": "Đèn & nguồn sáng",
+   "en": "flat even greenish-white 4000 K light from overhead panel lights, low contrast, soft shadows under the chin and arms, slightly clinical mood"
+  },
+  {
+   "id": "L026",
+   "name": "Ánh nến",
+   "group": "Đèn & nguồn sáng",
+   "en": "the only light is three candle flames at image-left, very warm 1800 K flickering light, steep fall-off, the mannequin's right side glowing orange and the rest sinking into darkness, black background"
+  },
+  {
+   "id": "L027",
+   "name": "Lửa trại",
+   "group": "Đèn & nguồn sáng",
+   "en": "warm orange firelight from a campfire low in front at image-left, lighting the mannequin from below and the front, upward shadows, sparks rising, dark night forest behind"
+  },
+  {
+   "id": "L028",
+   "name": "Đèn neon",
+   "group": "Đèn & nguồn sáng",
+   "en": "magenta neon light on the mannequin's right side from image-left and cyan neon light on its left side from image-right, the two colours meeting at the centre line of the figure, colourful reflections on the wet pavement"
+  },
+  {
+   "id": "L029",
+   "name": "Đèn đường",
+   "group": "Đèn & nguồn sáng",
+   "en": "a single sodium street lamp above and slightly behind, orange-yellow 2000 K top light, a cone of light on the pavement around the feet, the face and front in shadow, dark blue night around"
+  },
+  {
+   "id": "L030",
+   "name": "Ánh sáng màn hình",
+   "group": "Đèn & nguồn sáng",
+   "en": "cool blue-white light from a screen directly in front at chest height, flat cold light on the front of the mannequin and the sphere, everything behind falling into darkness"
+  },
+  {
+   "id": "L031",
+   "name": "Đèn dây trang trí",
+   "group": "Đèn & nguồn sáng",
+   "en": "soft warm low light mainly from the many small bulbs behind and around, gentle rim on the outline, front softly lit by a faint warm fill, round bokeh dots in the background"
+  },
+  {
+   "id": "L032",
+   "name": "Đèn xe",
+   "group": "Đèn & nguồn sáng",
+   "en": "two hard white headlight beams from low in front, bright flat front light on the mannequin, long double shadows cast straight back on the road, dark night beyond"
+  },
+  {
+   "id": "L033",
+   "name": "Đèn rọi sân khấu",
+   "group": "Đèn & nguồn sáng",
+   "en": "a single hard white spotlight from high in front, a sharp-edged round pool of light on the stage around the mannequin, everything outside the pool black, faint haze in the beam"
+  },
+  {
+   "id": "L034",
+   "name": "Ánh sáng trong nhà lẫn ngoài trời",
+   "group": "Đèn & nguồn sáng",
+   "en": "warm 2700 K lamp light on the mannequin's right side from image-left and cool blue dusk light from the window on its left side from image-right, warm and cool meeting across the figure"
+  },
+  {
+   "id": "L035",
+   "name": "Sáng đều chính diện",
+   "group": "Đánh sáng chân dung",
+   "en": "one large soft light directly behind the camera at lens height, even shadowless light across the whole face, both cheeks and the nose lit equally, almost no shadow under the nose or chin, the sphere lit almost evenly with the highlight at its centre"
+  },
+  {
+   "id": "L036",
+   "name": "Ánh sáng \"bướm\" (làm đẹp mặt)",
+   "group": "Đánh sáng chân dung",
+   "en": "one hard light directly in front of the cast and 45 degrees above it, a small symmetrical butterfly-shaped shadow straight down under the nose tip, both cheekbones lit equally with soft shadow beneath them, a shadow under the chin on the neck, the sphere's highlight at top centre"
+  },
+  {
+   "id": "L037",
+   "name": "Ánh sáng \"vòng\"",
+   "group": "Đánh sáng chân dung",
+   "en": "one soft key light 30 degrees to image-left and 30 degrees above, the nose shadow forming a small loop falling down and toward image-right that does not touch the cheek shadow, the image-right side of the face in gentle shadow, the sphere's highlight upper-left"
+  },
+  {
+   "id": "L038",
+   "name": "Ánh sáng Rembrandt",
+   "group": "Đánh sáng chân dung",
+   "en": "one key light 45 degrees to image-left and 45 degrees above, no fill, the image-right side of the face in deep shadow except a small lit inverted triangle on the shadow-side cheek under the eye socket, bounded by the nose shadow and the cheek shadow, the sphere half lit with the terminator crossing diagonally"
+  },
+  {
+   "id": "L041",
+   "name": "Sáng từ đỉnh đầu",
+   "group": "Đánh sáng chân dung",
+   "en": "one hard light directly overhead, the top of the skull, the brow ridge, nose bridge and shoulders bright, the eye sockets falling into dark pools, a short shadow straight down under the nose and a dark band under the chin, the sphere lit only on top"
+  },
+  {
+   "id": "L043",
+   "name": "Ánh sáng \"vỏ sò\" (beauty)",
+   "group": "Đánh sáng chân dung",
+   "en": "a large soft light in front and 40 degrees above plus a soft fill below in front at chest height, very even flattering light on the face, the eye sockets filled in, only a faint shadow under the nose and chin, two catch-like highlights on the sphere (one near the top, one near the bottom)"
+  },
+  {
+   "id": "L044",
+   "name": "Ba điểm sáng chuẩn studio",
+   "group": "Đánh sáng chân dung",
+   "en": "a soft key 45 degrees to image-left and 30 degrees above, a weaker fill from image-right at camera height keeping the shadow side readable, and a hard hair light from behind and above tracing the top of the skull and the shoulders, moderate contrast, the sphere showing the key highlight upper-left and a faint rim on top"
+  },
+  {
+   "id": "L045",
+   "name": "Tông sáng (high-key)",
+   "group": "Đánh sáng chân dung",
+   "en": "bright soft light flooding the whole set from the front and both sides, the backdrop pure white, the cast light and airy with only very faint soft shadows beside the nose and under the chin, almost no dark tones"
+  },
+  {
+   "id": "L046",
+   "name": "Tông tối (low-key)",
+   "group": "Đánh sáng chân dung",
+   "en": "one narrow soft light 60 degrees to image-left and above, lighting only the image-left planes of the forehead, cheekbone, nose and shoulder and the left side of the sphere, everything else falling into black, the backdrop black"
+  },
+  {
+   "id": "L047",
+   "name": "Bóng đen (silhouette)",
+   "group": "Đánh sáng chân dung",
+   "en": "the backdrop evenly bright white, no light on the front of the cast or the sphere, both reading as clean solid dark silhouettes with a crisp profile of head, neck and shoulders"
+  },
+  {
+   "id": "L048",
+   "name": "Xanh ngọc và cam",
+   "group": "Hiệu ứng màu",
+   "en": "an orange-gelled light at 60 degrees to image-left and a teal-gelled light at 60 degrees to image-right, the two colours wrapping the two sides of the mannequin and the sphere and blending to a muted tone at the centre"
+  },
+  {
+   "id": "L050",
+   "name": "Tím xanh chuyển màu",
+   "group": "Hiệu ứng màu",
+   "en": "a soft violet light from above-left and a soft blue light from low image-right, the backdrop washed with a violet-to-blue gradient"
+  },
+  {
+   "id": "L051",
+   "name": "Tia sáng xuyên qua",
+   "group": "Hiệu ứng màu",
+   "en": "visible parallel beams of sunlight slanting down through the haze from a high window at image-left, one beam falling across the mannequin, dust in the beams, the rest dim"
+  },
+  {
+   "id": "L052",
+   "name": "Ngược sáng trong sương",
+   "group": "Hiệu ứng màu",
+   "en": "a single strong light far behind the mannequin glowing through thick fog, the mannequin a soft grey silhouette against a bright glowing haze, light scattering around the outline"
+  },
+  {
+   "id": "L053",
+   "name": "Bóng ô cửa sổ in lên người",
+   "group": "Hiệu ứng màu",
+   "en": "a hard warm light from 45 degrees image-left projecting a sharp shadow of a four-pane window frame across the mannequin, the sphere and the backdrop"
+  },
+  {
+   "id": "L054",
+   "name": "Bóng lá cây in lên người",
+   "group": "Hiệu ứng màu",
+   "en": "a hard warm light from 45 degrees image-left through a branch of leaves out of frame, projecting sharp leaf shadows across the mannequin, the sphere and the backdrop"
+  },
+  {
+   "id": "L055",
+   "name": "Đèn màu sàn nhảy",
+   "group": "Hiệu ứng màu",
+   "en": "many small round spots of coloured light (pink, blue, yellow, green) scattered across the mannequin, the sphere, the floor and the backdrop as if from a mirror ball out of frame, dim ambient light"
+  }
+ ]
+}

@@ -7,6 +7,7 @@ import { getDb, save, id, now, nextPostCode, publicSettings, ROOT, DATA_DIR, MED
 import * as editor from './lib/editor.js';
 import * as captions from './lib/captions.js';
 import * as ai from './lib/ai.js';
+import * as studio from './lib/studio.js';
 import { assemble, probe, compressForAnalysis, extractFrame, detectCuts, buildSegments, cutClip, replaceAudio } from './lib/video.js';
 import { parseCsv, guessColumns, mapRows } from './lib/report.js';
 
@@ -396,6 +397,81 @@ app.post('/api/flows/:id/export-assets', h(async (req, res) => {
   items.forEach((m, i) => fs.copyFileSync(abs(m.file), path.join(dir, `${prefix}_${String(i + 1).padStart(3, '0')}${path.extname(m.file)}`)));
   if (process.platform === 'win32') spawn('explorer.exe', [dir], { detached: true }).unref();
   res.json({ dir, count: items.length });
+}));
+
+// ---------- Studio người mẫu ----------
+const SCENE_CACHE = path.join(DATA_DIR, 'scene-cache');
+app.get('/api/studio/library', (_req, res) => {
+  const L = studio.LIBRARY;
+  res.json({
+    source: L.source, poses: studio.POSES, shots: studio.SHOTS, styles: studio.STYLES, modes: studio.MODES, avoid: studio.DEFAULT_AVOID,
+    scenes: L.scenes.map((x) => ({ id: x.id, name: x.name, group: x.group, angles: x.angles.map((a) => a.label) })),
+    lights: L.lights.map(({ id: lid, name, group }) => ({ id: lid, name, group })),
+  });
+});
+// Ảnh bối cảnh: tải một lần từ kho CC0 rồi giữ trong data/scene-cache (chỉ những ảnh có trong danh mục)
+async function sceneImage(sid, ai_, size) {
+  const sc = studio.scene(sid);
+  const a = sc?.angles[Number(ai_) || 0];
+  if (!a) throw fail('Không có bối cảnh này.', 404);
+  const rp = size === 't' ? a.t : a.i;
+  const file = path.join(SCENE_CACHE, rp.replace(/[^\w.]+/g, '_'));
+  if (fs.existsSync(file)) return file;
+  const r = await fetch(new URL(rp, studio.LIBRARY.assetHost), { signal: AbortSignal.timeout(30000) }).catch(() => null);
+  if (!r?.ok || !/^image\//.test(r.headers.get('content-type') || '')) throw fail('Không tải được ảnh bối cảnh (kiểm tra mạng).', 502);
+  fs.mkdirSync(SCENE_CACHE, { recursive: true });
+  fs.writeFileSync(file, Buffer.from(await r.arrayBuffer()));
+  return file;
+}
+app.get('/api/studio/scene-img/:sid/:ai/:size', h(async (req, res) => {
+  const file = await sceneImage(req.params.sid, req.params.ai, req.params.size);
+  res.setHeader('Cache-Control', 'max-age=604800');
+  res.type('image/webp').send(fs.readFileSync(file));
+}));
+// Ảnh tham chiếu tự tải lên (ảnh tư thế mẫu, ảnh bối cảnh riêng)
+app.post('/api/studio/ref', upload.single('image'), h((req, res) => {
+  if (!req.file) throw fail('Chưa chọn ảnh.');
+  if (!/\.(jpe?g|png|webp)$/i.test(req.file.filename)) { fs.rmSync(req.file.path, { force: true }); throw fail('Chỉ nhận ảnh JPG, PNG hoặc WebP.'); }
+  const m = addMedia({ kind: 'ref', source: 'upload', name: req.body.role || 'ref', file: rel(req.file.path) });
+  save();
+  res.json(mediaUrl(m));
+}));
+const refFile = (mid) => { const m = mid && db().media.find((x) => x.id === mid); return m ? abs(m.file) : null; };
+async function studioPlan(b) {
+  const mode = studio.MODES[b.mode] ? b.mode : 'wear';
+  const character = mode === 'product' ? null : findCharacter(b.characterId);
+  const person = characterRefs(character);
+  if (character && !person.length) throw fail(`Nhân vật "${character.name}" chưa có ảnh.`);
+  const p = b.productId ? findOr404(db().products, b.productId, 'sản phẩm') : null;
+  const pids = (Array.isArray(b.productImageIds) && b.productImageIds.length ? b.productImageIds : p?.imageIds || []).filter((i) => p?.imageIds.includes(i)).slice(0, 3);
+  const product = pids.map(refFile).filter(Boolean);
+  const pose = [refFile(b.poseRefId)].filter(Boolean);
+  let sceneFiles = [refFile(b.sceneRefId)].filter(Boolean);
+  if (!sceneFiles.length && b.sceneId && b.useSceneImage !== false) sceneFiles = [await sceneImage(b.sceneId, b.sceneAngle, 'i')];
+  const { groups, prompt } = studio.compose({ ...b, mode, sceneId: b.sceneRefId ? '' : b.sceneId,
+    counts: { person: person.length, product: product.length, pose: pose.length, scene: sceneFiles.length } });
+  const files = { person, product, pose, scene: sceneFiles };
+  return { p, character, mode, prompt, groups: groups.map((g) => ({ ...g, files: files[g.key] })) };
+}
+// Prompt để dán sang Flow / Gemini (kèm thứ tự ảnh cần tải lên)
+app.post('/api/studio/compose', h(async (req, res) => {
+  const { groups, prompt } = await studioPlan(req.body);
+  const order = groups.map((g) => '- ' + g.label).join('\n');
+  res.json({ prompt, order, text: (order ? 'Upload the reference images in this order:\n' + order + '\n\n' : '') + prompt });
+}));
+app.post('/api/studio/generate', h(async (req, res) => {
+  const plan = await studioPlan(req.body);
+  if (!plan.groups.length && plan.mode !== 'product') throw fail('Chọn ít nhất một nhân vật hoặc sản phẩm.');
+  const aspectRatio = ['9:16', '4:5', '1:1', '16:9', '3:4'].includes(req.body.aspectRatio) ? req.body.aspectRatio : '9:16';
+  const out = [];
+  for (let i = 0; i < Math.min(Number(req.body.count) || 1, 4); i++) {
+    const img = await ai.generateFromGroups({ groups: plan.groups, prompt: plan.prompt, aspectRatio });
+    const file = path.join(MEDIA_DIR, id() + (img.mimeType.includes('jpeg') ? '.jpg' : '.png'));
+    fs.writeFileSync(file, img.buffer);
+    out.push(mediaUrl(addMedia({ kind: 'image', source: 'ai', preset: 'studio', productId: plan.p?.id, characterId: plan.character?.id, prompt: plan.prompt, aspectRatio, file: rel(file) })));
+    save();
+  }
+  res.json(out);
 }));
 
 // ---------- Ảnh / media ----------

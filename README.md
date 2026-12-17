@@ -67,6 +67,17 @@ Dòng thời gian: vạch cam là nhịp nhạc (đậm = nhịp chính); chuộ
 
 Phím tắt: Space phát/dừng · ←/→ lùi/tiến 1 khung (giữ Shift: 1 giây) · S tách clip · T thêm chữ · N chèn nhãn dán · Delete/Backspace xóa mục đang chọn (cả clip) · Ctrl+Z hoàn tác · Ctrl+Y làm lại · Ctrl+D nhân đôi · Esc bỏ chọn.
 
+### 👗 Studio người mẫu
+
+Cho nhân vật của bạn mặc hoặc cầm sản phẩm để làm ảnh bài đăng, hoặc làm khung đầu/cuối cho video Flow:
+
+1. Chọn kiểu: **mặc/đeo lên người**, **cầm/dùng sản phẩm**, hoặc **chỉ sản phẩm trong bối cảnh**.
+2. Chọn nhân vật, sản phẩm (tối đa 3 ảnh), tư thế (17 dáng có sẵn, tự viết, hoặc tải ảnh tư thế mẫu).
+3. Chọn bối cảnh trong kho 56 bối cảnh (trong nhà, đường phố, thiên nhiên, studio…) hoặc dùng ảnh của bạn; chọn ánh sáng (50 kiểu), khung hình và phong cách ảnh.
+4. Bấm **✨ Tạo ảnh** (Gemini) hoặc **📋 Prompt cho Flow** để chép prompt kèm thứ tự ảnh cần tải lên. Lưu bộ lựa chọn thành **công thức** để dùng lại cho sản phẩm khác.
+
+Kho bối cảnh và ánh sáng là của Shisei / wquguru (giấy phép CC0), lấy theo danh mục mà [PoseWear](https://github.com/atuizz/posewear) công bố; ảnh bối cảnh chỉ tải về máy khi bạn dùng (lưu trong `data/scene-cache`). Cách ghép prompt theo từng ô học từ PoseWear (MIT).
+
 ## 4. Quy trình một bài (dùng API)
 1. **Sản phẩm**: thêm tên, giá, % hoa hồng, đặc điểm, link affiliate, và **ảnh gốc rõ nét**.
    - *(Tùy chọn)* **Nhân vật**: tạo người dẫn cố định (ảnh của bạn, hoặc người mẫu ảo tạo từ mô tả). Bấm "Tạo bộ ảnh nhiều góc" để có bảng nhân vật, cận mặt, toàn thân. Chọn ★ tối đa 3 ảnh làm tham chiếu.
